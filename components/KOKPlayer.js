@@ -50,6 +50,7 @@ const loadPlayList = () => {
   }
 
   populateList();
+  populateDropList();
   console.log("[loadPlayList end:]", tr);
 }
 
@@ -82,16 +83,50 @@ const populateList = () => {
     td.innerText = listItems[i].slice(11);
     tr.appendChild(td);
   }
-  
-/*    return (
-          <table className={styles.table}> <tbody><tr id="playList">
-                <td className={styles.listItem} onClick={() => selectItem(0)}>{listItems[0]}</td>
-                <td className={styles.listItem} onClick={() => selectItem(1)} >{listItems[1]}</td>
-                <td className={styles.listItem} onClick={() => selectItem(2)} >{listItems[2]}</td>
-            </tr></tbody></table>
-      )*/
-  }
+}
 
+const populateDropList = () => {
+  var tr = document.getElementById("mediaSource");
+  if (!tr) {
+    console.log("[populateDropList cannot find drop-down list]");
+    return;
+  }
+  console.log("[populateDropList:]", tr);
+  let i = 0;
+  tr.innerHTML = '';
+  for (i=0; i < listItems.length; i++) {
+    let td = document.createElement("option");
+    if (!td) {
+      console.log("[populateDropList failed to create td element:]");
+      return;
+    }
+    td.value = i;
+    td.innerText = listItems[i].slice(11);
+    tr.appendChild(td);
+  }
+}
+
+const renderDropDownListItem = (index) => {
+    return (
+          <option value={listItems[index]}>{listItems[index]}</option>
+    );
+}
+const renderDropDownList_ = () => {
+  return (
+    <select name="mediaSource" id="mediaSource">
+        <option value={listItems[0]}>{listItems[0]}</option>
+        <option value={listItems[1]}>{listItems[1]}</option>
+        <option value={listItems[2]}>{listItems[2]}</option>
+    </select> 
+  );
+}
+
+const renderDropDownList = () => {
+    return (
+      <select name="mediaSource" id="mediaSource">
+      </select> 
+    );
+}
 return (
     <div className={styles.mainArea}>
       <div id="lyricsArea" className={styles.lyricsArea}> </div>
@@ -101,6 +136,9 @@ return (
                     <td><audio controls autoPlay src={mediaSource} ></audio></td>
                     <td><button onClick={() => loadPlayList()}>Load list</button></td>
                     <td><button onClick={() => eraseloadlayList()}>Erase list</button></td>
+                    <td>
+                      <select name="mediaSource" id="mediaSource"></select> 
+                    </td>
                 </tr>
             </tbody></table>
       </div>
