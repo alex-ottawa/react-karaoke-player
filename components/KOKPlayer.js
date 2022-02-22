@@ -3,39 +3,64 @@ import styles from "../styles/KOKPlayer.module.css";
 
 const KOKPlayer = () => {
 
+  // const strings
+  // DOM object ids
+  const divIDs = {
+    audio: "idAudio",
+    lyricsArea: "idLyricsArea",
+    navigationArea: "idNavigationArea",
+    mediaSource: "idMediaSource",
+    playList: "idPlayList"
+  }
+
+  // const strings
   // play list
   const listItems = [ 
     "/audio/mp3/mx-01-01.mp3",
     "/audio/mp3/1MiXian0-TaBuiAiWo.mp3", 
     "/audio/mp3/1MiXian1-TangGuLa.mp3"
   ];
+
+  // Runtime DOM objects
+  const domObjs = {
+    audio: null,
+    lyricsArea: null,
+    navigationArea: null,
+    mediaSource: null,
+    playList: null
+  }
+
   const [mediaSource, setMediaSource] = useState(listItems[0]);
-  var currentIndex = -1;
-  var domPlayList = null;
-  var domMediaList = null;
-  
+  const [currentIndex, setCurrentIndex] = useState(-1);
+
+  const iniDomObjects = () => {
+    if(domObjs.audio) {
+      return true;
+    }
+    domObjs.audio = document.getElementById(divIDs.audio);
+    domObjs.lyricsArea = document.getElementById(divIDs.lyricsArea);
+    domObjs.navigationArea = document.getElementById(divIDs.navigationArea);
+    domObjs.mediaSource = document.getElementById(divIDs.mediaSource);
+    domObjs.playList = document.getElementById(divIDs.playList);
+    if(!domObjs.audio || !domObjs.lyricsArea || !domObjs.navigationArea || !domObjs.mediaSource || !domObjs.playList) {
+      return false;
+    }
+    return true;
+  }
   const getPlayList = () => {
-    if (!domPlayList) {
-      domPlayList = document.getElementById("playList");
-      console.log("[getPlayList:]", domPlayList);
+    if (iniDomObjects()) {
+      return domObjs.playList;
     }
-    if (!domPlayList) {
-        console.log("[getPlayList: no object found!]");
-        return null;
-    }
-    return domPlayList;
+    console.log("[getPlayList: no object found!]");
+    return null;
   }
 
   const getMediaList = () => {
-    if (!domMediaList) {
-      domMediaList = document.getElementById("mediaSource");
-      console.log("[getMediaList:]", domMediaList);
+    if (iniDomObjects()) {
+      return domObjs.mediaSource;
     }
-    if (!domMediaList) {
-        console.log("[getMediaList: no object found!]");
-        return null;
-    }
-    return domMediaList;
+    console.log("[getMediaList: no object found!]");
+    return null;
   }
 
   const onMediaSelectionChange = () => {
@@ -43,10 +68,11 @@ const KOKPlayer = () => {
     if (!list) {
         return;
      }
-    if (list.selectedOptions && 
-      list.selectedOptions.length) {
-        setectItem(list.selectedOptions[0].index);
-    }
+    if (list.options && 
+      list.options.length) {
+        setSectedItem(list.options.selectedIndex);
+        console.log("[onMediaSelectionChange:]", list.options.selectedIndex);
+      }
   }
 
   const onPlayListSelectionChange = () => {
@@ -54,25 +80,22 @@ const KOKPlayer = () => {
     if (!list) {
         return;
      }
-    if (list.selectedOptions && 
-      list.selectedOptions.length) {
-        setectItem(list.selectedOptions[0].index);
-    }
+    if (list.options && 
+      list.options.length) {
+        setSectedItem(list.options.selectedIndex);
+        console.log("[onPlayListSelectionChange:]", list.options.selectedIndex);
+      }
   }
 
-  const setectItem = (index) => {
+  const setSectedItem = (index) => {
     if (currentIndex == index || index < 0 || index > listItems.length) {
       console.log("[selectItem: no change]");
       return;
     }
-    currentIndex = index;
+    console.log("[selectItem lyricsArea:]", domObjs.lyricsArea);
+    setCurrentIndex(index);
     setMediaSource(listItems[index]);
-
-    var div = document.getElementById("lyricsArea");
-    if(div) {
-      div.innerText = mediaSource;
-    }
-    console.log("[selectItem lyricsArea:]", div);
+    domObjs.lyricsArea.innerText = listItems[index];
   }
 
   const loadPlayList = () => {
@@ -146,7 +169,7 @@ const KOKPlayer = () => {
     }
     let index = parseInt(id);
     console.log("[selectItem new index:]", index, currentIndex);
-    setectItem(index);
+    setSectedItem(index);
   }
 
   const onLoadList = () => {
@@ -173,25 +196,25 @@ const KOKPlayer = () => {
 
   return (
       <div className={styles.mainArea}>
-        <div id="lyricsArea" className={styles.lyricsArea}> </div>
+        <div id={divIDs.lyricsArea} className={styles.lyricsArea}> </div>
         <div className={styles.audioPlayer}>
               <table> <tbody>
                   <tr>
-                      <td><audio controls autoPlay src={mediaSource} ></audio></td>
+                      <td><audio controls autoPlay src={mediaSource} id={divIDs.audio}></audio></td>
                       <td><button onClick={() => onLoadList()}>Load list</button></td>
                       <td><button onClick={() => onEraseList()}>Erase list</button></td>
                   </tr>
               </tbody></table>
         </div>
-          <div id="navigationArea" className={styles.navigationArea}>
+          <div id={divIDs.navigationArea} className={styles.navigationArea}>
               <table className={styles.table}> <tbody><tr>
                 <td>
                   <label>Select a play list:</label>
-                  <select name="playList" id="playList" onChange={() => onPlayListSelectionChange()}></select> 
+                  <select name="playList" id={divIDs.playList} onChange={() => onPlayListSelectionChange()}></select> 
                 </td>
                 <td>
                   <label>Select a song:</label>
-                  <select name="mediaSource" id="mediaSource" onChange={() => onMediaSelectionChange()}></select> 
+                  <select name="mediaSource" id={divIDs.mediaSource} onChange={() => onMediaSelectionChange()}></select> 
                 </td>
               </tr></tbody></table>
           </div>
