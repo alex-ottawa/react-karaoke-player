@@ -49,6 +49,17 @@ const KOKPlayer = () => {
     }
   }
 
+  const onPlayListSelectionChange = () => {
+    const list = getPlayList();
+    if (!list) {
+        return;
+     }
+    if (list.selectedOptions && 
+      list.selectedOptions.length) {
+        setectItem(list.selectedOptions[0].index);
+    }
+  }
+
   const setectItem = (index) => {
     if (currentIndex == index || index < 0 || index > listItems.length) {
       console.log("[selectItem: no change]");
@@ -179,7 +190,7 @@ const KOKPlayer = () => {
                   <select name="playList" id="playList" onChange={() => onPlayListSelectionChange()}></select> 
                 </td>
                 <td>
-                  <label>Select a media source:</label>
+                  <label>Select a song:</label>
                   <select name="mediaSource" id="mediaSource" onChange={() => onMediaSelectionChange()}></select> 
                 </td>
               </tr></tbody></table>

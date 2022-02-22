@@ -27,7 +27,7 @@
   position: relative;
   width: 100%;
   outline: none;
-  border: 1px;
+  border: 0px;
 }
 
 .listItem {
@@ -46,5 +46,5 @@
   }
   
 .table {
-  border: 1px solid black;
+  border: 0px solid black;
 }
