@@ -22,34 +22,42 @@ const KOKPlayer = () => {
   ];
 
   // Runtime DOM objects
-  const domObjs = {
+  const divObjs = {
     audio: null,
     lyricsArea: null,
     navigationArea: null,
     mediaSource: null,
-    playList: null
+    playList: null,
+    initialized: false
   }
 
-  const [mediaSource, setMediaSource] = useState(listItems[0]);
+  const [mediaSource, setMediaSource] = useState("None"); // listItems[0]);
   const [currentIndex, setCurrentIndex] = useState(-1);
 
   const iniDomObjects = () => {
-    if(domObjs.audio) {
+    if(divObjs.initialized) {
       return true;
     }
-    domObjs.audio = document.getElementById(divIDs.audio);
-    domObjs.lyricsArea = document.getElementById(divIDs.lyricsArea);
-    domObjs.navigationArea = document.getElementById(divIDs.navigationArea);
-    domObjs.mediaSource = document.getElementById(divIDs.mediaSource);
-    domObjs.playList = document.getElementById(divIDs.playList);
-    if(!domObjs.audio || !domObjs.lyricsArea || !domObjs.navigationArea || !domObjs.mediaSource || !domObjs.playList) {
-      return false;
-    }
+    divObjs.audio = document.getElementById(divIDs.audio);
+    divObjs.lyricsArea = document.getElementById(divIDs.lyricsArea);
+    divObjs.navigationArea = document.getElementById(divIDs.navigationArea);
+    divObjs.mediaSource = document.getElementById(divIDs.mediaSource);
+    divObjs.playList = document.getElementById(divIDs.playList);
+    console.log("[iniDomObjects:", divObjs);
+    divObjs.audio.ontimeupdate = onAudioTimeUpdate.bind(this);
+    divObjs.audio.oncanplay = onCanPlay.bind(this);
+    divObjs.audio.onplay = onAudioPlay.bind(this);
+    divObjs.audio.onplaying = onAudioPlaying.bind(this);
+    divObjs.audio.onpause = onAudioPause.bind(this);
+    divObjs.initialized = true;
+//    if(divObjs.audio || !divObjs.lyricsArea || !divObjs.navigationArea || !divObjs.mediaSource || !divObjs.playList) {
+//      return false;
+//    }
     return true;
   }
   const getPlayList = () => {
     if (iniDomObjects()) {
-      return domObjs.playList;
+      return divObjs.playList;
     }
     console.log("[getPlayList: no object found!]");
     return null;
@@ -57,7 +65,7 @@ const KOKPlayer = () => {
 
   const getMediaList = () => {
     if (iniDomObjects()) {
-      return domObjs.mediaSource;
+      return divObjs.mediaSource;
     }
     console.log("[getMediaList: no object found!]");
     return null;
@@ -92,10 +100,10 @@ const KOKPlayer = () => {
       console.log("[selectItem: no change]");
       return;
     }
-    console.log("[selectItem lyricsArea:]", domObjs.lyricsArea);
+    console.log("[selectItem lyricsArea:]", divObjs.lyricsArea);
     setCurrentIndex(index);
     setMediaSource(listItems[index]);
-    domObjs.lyricsArea.innerText = listItems[index];
+    divObjs.lyricsArea.innerText = listItems[index];
   }
 
   const loadPlayList = () => {
@@ -194,13 +202,66 @@ const KOKPlayer = () => {
     }
   }
 
+
+  /* Audio play sequences (normal):
+      loading => onAudioTimeUpdate => onCanPlay => onPlay => onPlaying => onTimeUpdate(n) => onPause => onPlay => onPlaying => onTimeUpdate(n)
+  */
+  /* Audio play sequences (during seeking):
+      onTimeUpdate(n) => onPause => onAudioTimeUpdate => onCanPlay => onPlay => onPlaying => onTimeUpdate(n)
+  */
+  /* Audio object prpperties:
+      controls: true
+      currentSrc: "http://localhost:3000/audio/mp3..."
+      currentTime: 3522.07181
+      duration: 3908.264813
+      ended: false
+      id: "idAudio"
+      localName: "audio"
+      isConnected: true
+      isContentEditable: false
+      loop: false
+      muted: false
+      paused: true
+      playbackRate: 1
+      readyState: 4
+      seeking: false
+      src: "http://localhost:3000/audio/mp3/1..."
+
+  */
+  
+  const onCanPlay = (event) => {
+    const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
+    console.log("[onCanPlay:]", event.timeStamp, readyState, divObjs.audio);
+  } 
+  const onAudioPlay = (event) => {
+    const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
+    console.log("[onAudioPlay:]", event.timeStamp, readyState);
+  }
+  const onAudioPlaying = (event) => {
+    const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
+    console.log("[onAudioPlaying:]", event.timeStamp, readyState);
+  }
+  const onAudioPause = (event) => {
+    if(divObjs.audio.ended) {
+      console.log("[onAudioPause ended:]");
+    }
+    const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
+    console.log("[onAudioPause:]", readyState, event.timeStamp, event, divObjs.audio.duration);
+  }
+  const onAudioTimeUpdate = (event) => {
+//    const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
+//    console.log("[onAudioTimeUpdate:]", event.timeStamp, readyState);
+  }
+
   return (
       <div className={styles.mainArea}>
         <div id={divIDs.lyricsArea} className={styles.lyricsArea}> </div>
         <div className={styles.audioPlayer}>
               <table> <tbody>
                   <tr>
-                      <td><audio controls autoPlay src={mediaSource} id={divIDs.audio}></audio></td>
+                      <td><audio controls autoPlay src={mediaSource} 
+                        id={divIDs.audio}>
+                        </audio></td>
                       <td><button onClick={() => onLoadList()}>Load list</button></td>
                       <td><button onClick={() => onEraseList()}>Erase list</button></td>
                   </tr>
