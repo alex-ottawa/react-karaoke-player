@@ -50,9 +50,6 @@ const KOKPlayer = () => {
     divObjs.audio.onplaying = onAudioPlaying.bind(this);
     divObjs.audio.onpause = onAudioPause.bind(this);
     divObjs.initialized = true;
-//    if(divObjs.audio || !divObjs.lyricsArea || !divObjs.navigationArea || !divObjs.mediaSource || !divObjs.playList) {
-//      return false;
-//    }
     return true;
   }
   const getPlayList = () => {
@@ -106,7 +103,7 @@ const KOKPlayer = () => {
     divObjs.lyricsArea.innerText = listItems[index];
   }
 
-  const loadPlayList = () => {
+/*  const loadPlayList = () => {
     console.log("[loadPlayList start:]");
     var list = getMediaList();
     if (!list) {
@@ -114,7 +111,7 @@ const KOKPlayer = () => {
     }
 
     populatePlayList();
-  }
+  } 
 
   const loadMediaList = () => {
     console.log("[loadMediaList start:]");
@@ -126,7 +123,7 @@ const KOKPlayer = () => {
 //    populateList();
     populateMediaList();
     console.log("[loadMediaList end:]", tr);
-  }
+  } 
 
   const eraseMediaList = () => {
     var list = getMediaList();
@@ -134,7 +131,7 @@ const KOKPlayer = () => {
     if (list) {
       list.innerHTML = '';
     }
-  }
+  } */
 
   const populateList = (domList, srcList) => {
     if (!domList || !srcList) {
@@ -163,9 +160,12 @@ const KOKPlayer = () => {
   const populateMediaList = () => {
     console.log("[populateMediaList:]");
     populateList(getMediaList(), listItems);
+    if(divObjs.mediaSource.selectedIndex >= 0) {
+      setSectedItem(divObjs.mediaSource.selectedIndex);
+    }
   }
 
-  const onSelectItem = (event) => {
+/*  const onSelectItem = (event) => {
     console.log("[selectItem:]", event);
     if (!event || !event.srcElement || !event.srcElement.id) {
       return;
@@ -178,7 +178,7 @@ const KOKPlayer = () => {
     let index = parseInt(id);
     console.log("[selectItem new index:]", index, currentIndex);
     setSectedItem(index);
-  }
+  } */
 
   const onLoadList = () => {
     console.log("[loadPlayList:]");
