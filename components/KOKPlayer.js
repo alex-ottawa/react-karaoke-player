@@ -231,22 +231,22 @@ const KOKPlayer = () => {
   
   const onCanPlay = (event) => {
     const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
-    console.log("[onCanPlay:]", event.timeStamp, readyState, divObjs.audio);
+    console.log("[onCanPlay:]", readyState, divObjs.audio.currentTime, divObjs.audio.duration);
   } 
   const onAudioPlay = (event) => {
     const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
-    console.log("[onAudioPlay:]", event.timeStamp, readyState);
+    console.log("[onAudioPlay:]", readyState, divObjs.audio.currentTime, divObjs.audio.duration);
   }
   const onAudioPlaying = (event) => {
     const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
-    console.log("[onAudioPlaying:]", event.timeStamp, readyState);
+    console.log("[onAudioPlaying:]", readyState, divObjs.audio.currentTime, divObjs.audio.duration);
   }
   const onAudioPause = (event) => {
     if(divObjs.audio.ended) {
       console.log("[onAudioPause ended:]");
     }
     const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
-    console.log("[onAudioPause:]", readyState, event.timeStamp, event, divObjs.audio.duration);
+    console.log("[onAudioPause:]", readyState, divObjs.audio.currentTime, divObjs.audio.duration);
   }
   const onAudioTimeUpdate = (event) => {
 //    const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
