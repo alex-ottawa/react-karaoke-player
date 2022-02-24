@@ -1,34 +1,27 @@
 import React, { useState }from 'react'
 import styles from "../styles/KOKPlayer.module.css";
-import {data, loadAlbums} from "./KOKPlayList";
+import {data, loadAlbums, loadPlayList} from "./KOKPlayList";
 
 const KOKPlayer = () => {
 
-  // const strings
   // DOM object ids
   const divIDs = {
     audio: "idAudio",
     lyricsArea: "idLyricsArea",
     navigationArea: "idNavigationArea",
-    mediaSource: "idMediaSource",
-    playList: "idPlayList"
+    playList: "idPlayList",
+    albums: "idAlbums",
+    loadAlbums: "idLoadAlbums",
+    removeAlbums: "idRemoveAlbums"
   }
-
-  // const strings
-  // play list
-  const listItems = [ 
-    "/audio/mp3/mx-01-01.mp3",
-    "/audio/mp3/1MiXian0-TaBuiAiWo.mp3", 
-    "/audio/mp3/1MiXian1-TangGuLa.mp3"
-  ];
 
   // Runtime DOM objects
   const divObjs = {
     audio: null,
     lyricsArea: null,
     navigationArea: null,
-    mediaSource: null,
     playList: null,
+    albums: null,
     initialized: false
   }
 
@@ -38,7 +31,12 @@ const KOKPlayer = () => {
 
   const [mediaSource, setMediaSource] = useState("None"); // listItems[0]);
   const [currentIndex, setCurrentIndex] = useState(-1);
-
+  const [currentAlbumIndex, setCurrentAlbumIndex] = useState(-1);
+  const [disableAlbums, setDisableAlbums] = useState(true);
+  const [disablePlayList, setDisablePlayList] = useState(true);
+  const [disableLoadAlbums, setDisableLoadAlbums] = useState(false);
+  const [disableEraseList, setDisableEraseList] = useState(true);
+  
   const serverRequestCallback = (dt) => {
     const fn = serverCallback.fn;
     serverCallback.fn = null;
@@ -56,8 +54,14 @@ const KOKPlayer = () => {
     divObjs.audio = document.getElementById(divIDs.audio);
     divObjs.lyricsArea = document.getElementById(divIDs.lyricsArea);
     divObjs.navigationArea = document.getElementById(divIDs.navigationArea);
-    divObjs.mediaSource = document.getElementById(divIDs.mediaSource);
+    const removeAlbums = document.getElementById(divIDs.removeAlbums);
+    removeAlbums.onclick = onRemoveAlbums.bind(this);
+    divObjs.albums = document.getElementById(divIDs.albums);
+    divObjs.albums.onchange = onAlbumsSelectionChange.bind(this);
     divObjs.playList = document.getElementById(divIDs.playList);
+    divObjs.playList.onchange = onMediaSelectionChange.bind(this);
+    removeAlbums
+    
     console.log("[iniDomObjects:", divObjs);
     divObjs.audio.ontimeupdate = onAudioTimeUpdate.bind(this);
     divObjs.audio.oncanplay = onCanPlay.bind(this);
@@ -67,9 +71,9 @@ const KOKPlayer = () => {
     divObjs.initialized = true;
     return true;
   }
-  const getPlayList = () => {
+  const getDivAlbums = () => {
     if (iniDomObjects()) {
-      return divObjs.playList;
+      return divObjs.albums;
     }
     console.log("[getPlayList: no object found!]");
     return null;
@@ -84,103 +88,148 @@ const KOKPlayer = () => {
   }
 
   const onMediaSelectionChange = () => {
-    const list = getMediaList();
-    if (!list) {
-        return;
+    console.log("[onMediaSelectionChange:]", divObjs);
+    const {playList} = divObjs;
+    if (!playList || !playList.options || !playList.options.length) {
+      console.log("[onMediaSelectionChange] error");
+      return;
      }
-    if (list.options && 
-      list.options.length) {
-        setSectedItem(list.options.selectedIndex);
-        console.log("[onMediaSelectionChange:]", list.options.selectedIndex);
-      }
-  }
-
-  const onPlayListSelectionChange = () => {
-    const list = getPlayList();
-    if (!list) {
-        return;
-     }
-    if (list.options && 
-      list.options.length) {
-        setSectedItem(list.options.selectedIndex);
-        console.log("[onPlayListSelectionChange:]", list.options.selectedIndex);
-      }
-  }
-
-  const setSectedItem = (index) => {
-    if (currentIndex == index || index < 0 || index > listItems.length) {
-      console.log("[selectItem: no change]");
+     const id = playList.options.selectedIndex - 1;
+     console.log("[onMediaSelectionChange:]", id);
+     if (id == currentIndex || id < 0 || id >= playList.length) {
+      console.log("[onMediaSelectionChange] no change", id, currentIndex, playList.length);
       return;
     }
-    console.log("[selectItem lyricsArea:]", divObjs.lyricsArea);
-    setCurrentIndex(index);
-    setMediaSource(listItems[index]);
-    divObjs.lyricsArea.innerText = listItems[index];
+    setSelectedMedia(id);
   }
 
-  const populateList = (domList, srcList) => {
+const setSelectedMedia = (id) => {
+    const {playList} = data;
+    const mediaPath = '/audio/mp3/' + playList[id].id + '.mp3';
+    const desc = playList[id].desc;
+    setMediaSource(mediaPath);
+
+    const s = divObjs.lyricsArea.innerText;
+    divObjs.lyricsArea.innerText = s + '\n[Now playing...]: ' + desc;
+
+    console.log("[onMediaSelectionChange] TO DO ....");
+  }
+
+  const onAlbumsSelectionChange = () => {
+    console.log("[onAlbumsSelectionChange:]", divObjs);
+    const {albums} = divObjs;
+    if (albums && albums.options && albums.options.length) {
+        console.log("[onAlbumsSelectionChange] index=", albums.options.selectedIndex - 1);
+        setSectedPlayList(albums.options.selectedIndex - 1);
+      }
+  }
+
+  const setSectedPlayList = (index) => {
+    const {albums} = data;
+    const playList = albums[index];
+    if (currentAlbumIndex == index || index < 0 || index > playList.length) {
+      console.log("[setSectedPlayList: no change]", currentAlbumIndex, index, playList.length);
+      return;
+    }
+    console.log("[setSectedPlayList lyricsArea:]", divObjs.lyricsArea);
+    setCurrentAlbumIndex(index);
+    divObjs.lyricsArea.innerText = '[Current play list]: ' + playList.desc;
+
+    // load play list 
+    const playListPath = '/audio/' + playList.id + '.json';
+
+    serverCallback.fn = populatePlayListDropDown.bind(this);
+    loadPlayList(playListPath, populatePlayListDropDown.bind(this));
+  }
+
+  const populatePlayListDropDown = () => {
+    const domList = divObjs.playList;
+    const srcList = data.playList;
+    console.log("[populatePlayListDropDown]:", domList, srcList);
+    
+    populateDropdown(domList, srcList);
+    setDisablePlayList(false);
+  }
+
+  const populateDropdown = (domList, srcList, isAlbum) => {
     if (!domList || !srcList) {
       return;
     }
-    console.log("[populateList:]", domList, srcList);
+    console.log("[populateDropdownList:]", domList, srcList);
     let i = 0;
     domList.innerHTML = '';
-    for (i=0; i < srcList.length; i++) {
+    for (i=0; i <= srcList.length; i++) {
       let option = document.createElement("option");
       if (!option) {
-        console.log("[populateList failed to create option element:]");
+        console.log("[populateDropdownList failed to create option element:]");
         return;
       }
-      option.value = i;
-      option.innerText = srcList[i].slice(11);
+      const id = i - 1;
+      option.value = id;
+      if (id < 0) {
+        if(isAlbum) {
+          option.innerText = '-- Select a play list --';
+        } else {
+          option.innerText = '-- Select a song --';
+        }
+      } else {
+        option.innerText = srcList[id].desc;
+      }
       domList.appendChild(option);
     }
   }
 
-  const populatePlayList = () => {
-    console.log("[populatePlayList:]");
-    populateList(getPlayList(), listItems);
+  const populateAlbums = () => {
+    console.log("[populateAlbums:]");
+    populateDropdown(getDivAlbums(), data.albums, true);
+    setDisableAlbums(false);
+    setDisableLoadAlbums(true);
+    setDisableEraseList(false);
   }
 
   const populateMediaList = () => {
     console.log("[populateMediaList:]");
-    populateList(getMediaList(), listItems);
+    populateDropdown(getMediaList(), listItems);
     if(divObjs.mediaSource.selectedIndex >= 0) {
       setSectedItem(divObjs.mediaSource.selectedIndex);
     }
   }
 
-  const onLoadList = () => {
-    console.log("[onLoadList:]");
+  const onLoadAlbums = () => {
+    console.log("[onLoadAlbums:]");
     if(!data.albums) {
       if(serverCallback.fn) {
-        console.log("[onLoadList:] server callback in progress");
+        console.log("[onLoadAlbums:] server callback in progress");
         return; //wait until the callback is finished
       }
-      console.log("[onLoadList:] calling loadAlbums, please wait...");
-      serverCallback.fn = onLoadList.bind(this);
+      console.log("[onLoadAlbums:] calling loadAlbums, please wait...");
+      serverCallback.fn = onLoadAlbums.bind(this);
       loadAlbums("/audio/index.json",serverRequestCallback.bind(this) );
       return;
     }
    
-    if (!getPlayList() || !getMediaList()) {
+    if (!getDivAlbums()) {
+      console.log("[onLoadAlbums:] error no div albums!");
       return;
     }
 
-    populatePlayList();
-    populateMediaList();
+    populateAlbums();
   }
 
-  const onEraseList = () => {
-    var list = getPlayList();
-    console.log("[onEraseList playList:]", list);
-    if (list) {
-      list.innerHTML = '';
+  const onRemoveAlbums = () => {
+    console.log("[onRemoveAlbums] albums=", divObjs);
+    const {albums} = divObjs;
+    if (albums) {
+      albums.innerHTML = '';
     }
-    list = getMediaList();
-    if (list) {
-      list.innerHTML = '';
+    const {playList} = divObjs;
+    if (playList) {
+      playList.innerHTML = '';
     }
+    setDisableLoadAlbums(false);
+    setDisableEraseList(true);
+    setDisableAlbums(true);
+    setDisablePlayList(true);
   }
 
 
@@ -240,23 +289,19 @@ const KOKPlayer = () => {
         <div className={styles.audioPlayer}>
               <table> <tbody>
                   <tr>
-                      <td><audio controls autoPlay src={mediaSource} 
-                        id={divIDs.audio}>
-                        </audio></td>
-                      <td><button onClick={() => onLoadList()}>Load list</button></td>
-                      <td><button onClick={() => onEraseList()}>Erase list</button></td>
+                      <td><audio controls autoPlay src={mediaSource} id={divIDs.audio}></audio></td>
+                      <td><button id={divIDs.loadAlbums} onClick={() => onLoadAlbums()}  disabled={disableLoadAlbums}>Load play lists</button></td>
+                      <td><button id={divIDs.removeAlbums} disabled={disableEraseList} >Remove play lists</button></td>
                   </tr>
               </tbody></table>
         </div>
           <div id={divIDs.navigationArea} className={styles.navigationArea}>
               <table className={styles.table}> <tbody><tr>
                 <td>
-                  <label>Select a play list:</label>
-                  <select name="playList" id={divIDs.playList} onChange={() => onPlayListSelectionChange()}></select> 
+                  <select name={divIDs.albums} id={divIDs.albums}  disabled={disableAlbums}></select> 
                 </td>
                 <td>
-                  <label>Select a song:</label>
-                  <select name="mediaSource" id={divIDs.mediaSource} onChange={() => onMediaSelectionChange()}></select> 
+                  <select name={divIDs.playList} id={divIDs.playList} disabled={disablePlayList}></select> 
                 </td>
               </tr></tbody></table>
           </div>

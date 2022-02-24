@@ -48,19 +48,27 @@ function loadAlbums (filePath, callback) {
   console.log('[loadAlbums]--return 3');
 } 
 
-async function loadPlayList (albumPath) {
+function loadPlayList (albumPath, callback) {
   try {
     const self = this;
     resetPlayList();
     const serverRequest = axios.get(albumPath)
       .then(function(result) {
         data.playList = result.data.list;
+        if (callback) {
+          console.log('[loadPlayList]--calling back...');
+          callback(data);
+        }
+        console.log('[loadPlayList]--return 1');
+        return;
       }, function(error) {
         console.log('[loadPlayList]--errror', error);
         callback(false);
     });
   } finally {
+    console.log('[loadPlayList]--finally');
   };
+  console.log('[loadPlayList]--return 3');
 }
 
 function getLRCFilePath() {
