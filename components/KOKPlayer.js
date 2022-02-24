@@ -1,5 +1,6 @@
 import React, { useState }from 'react'
 import styles from "../styles/KOKPlayer.module.css";
+import {data, loadAlbums} from "./KOKPlayList";
 
 const KOKPlayer = () => {
 
@@ -31,13 +32,27 @@ const KOKPlayer = () => {
     initialized: false
   }
 
+  let serverCallback = {
+    fn: null
+  }
+
   const [mediaSource, setMediaSource] = useState("None"); // listItems[0]);
   const [currentIndex, setCurrentIndex] = useState(-1);
+
+  const serverRequestCallback = (dt) => {
+    const fn = serverCallback.fn;
+    serverCallback.fn = null;
+    console.log("[serverRequestCallback] data=", dt);
+    if(fn) {
+      fn();
+    }
+  }
 
   const iniDomObjects = () => {
     if(divObjs.initialized) {
       return true;
     }
+    console.log("[iniDomObjects] data=", data);
     divObjs.audio = document.getElementById(divIDs.audio);
     divObjs.lyricsArea = document.getElementById(divIDs.lyricsArea);
     divObjs.navigationArea = document.getElementById(divIDs.navigationArea);
@@ -103,36 +118,6 @@ const KOKPlayer = () => {
     divObjs.lyricsArea.innerText = listItems[index];
   }
 
-/*  const loadPlayList = () => {
-    console.log("[loadPlayList start:]");
-    var list = getMediaList();
-    if (!list) {
-      return;
-    }
-
-    populatePlayList();
-  } 
-
-  const loadMediaList = () => {
-    console.log("[loadMediaList start:]");
-    var list = getMediaList();
-    if (!list) {
-      return;
-    }
-
-//    populateList();
-    populateMediaList();
-    console.log("[loadMediaList end:]", tr);
-  } 
-
-  const eraseMediaList = () => {
-    var list = getMediaList();
-    console.log("[eraseMediaList:]", list);
-    if (list) {
-      list.innerHTML = '';
-    }
-  } */
-
   const populateList = (domList, srcList) => {
     if (!domList || !srcList) {
       return;
@@ -165,23 +150,19 @@ const KOKPlayer = () => {
     }
   }
 
-/*  const onSelectItem = (event) => {
-    console.log("[selectItem:]", event);
-    if (!event || !event.srcElement || !event.srcElement.id) {
-      return;
-    }
-    var id =  event.srcElement.id.slice(2);
-    if(!id) {
-      console.log("[selectItem: no td element]");
-      return;
-    }
-    let index = parseInt(id);
-    console.log("[selectItem new index:]", index, currentIndex);
-    setSectedItem(index);
-  } */
-
   const onLoadList = () => {
-    console.log("[loadPlayList:]");
+    console.log("[onLoadList:]");
+    if(!data.albums) {
+      if(serverCallback.fn) {
+        console.log("[onLoadList:] server callback in progress");
+        return; //wait until the callback is finished
+      }
+      console.log("[onLoadList:] calling loadAlbums, please wait...");
+      serverCallback.fn = onLoadList.bind(this);
+      loadAlbums("/audio/index.json",serverRequestCallback.bind(this) );
+      return;
+    }
+   
     if (!getPlayList() || !getMediaList()) {
       return;
     }
