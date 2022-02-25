@@ -1,6 +1,7 @@
 import React, { useState }from 'react'
 import styles from "../styles/KOKPlayer.module.css";
 import {data, loadAlbums, loadPlayList} from "./KOKPlayList";
+import { loadLRCFile, onReadyCallback, onEndedCallback, onPayPauseCallback, onCurrentTimeChange } from "./KOKLyrics";
 import {booleanToInt, intToBoolean, makeResourcePath} from "./KOKUtils";
 
 const KOKPlayer = () => {
@@ -116,22 +117,34 @@ const KOKPlayer = () => {
     setSelectedMedia(id);
   }
 
-const setSelectedMedia = (id) => {
-  const {playList} = data;
-  console.log("[setSelectedMedia] id=", id, playList);
-  if (id < 0 || id >= playList.length) {
+  const doInitLyrics = () => {
+    const {currentIndex, playList} = data;
+    console.log("[doInitLyrics] ", currentIndex, playList);
+
+    const lrcPath = makeResourcePath(sMediaFileRoot, playList[currentIndex].id, 'lrc');
+    data.serverCallback = initAudio.bind(this);
+    loadLRCFile (lrcPath, serverRequestCallback.bind(this), divObjs.lyricsArea);
+  }
+
+  const initAudio = () => {
+    const {currentIndex, playList} = data;
+    console.log("[doInitLyrics] ", currentIndex, playList);
+
+    const mediaPath = makeResourcePath(sMediaFileRoot, playList[currentIndex].id, 'mp3');
+    setMediaSource(mediaPath);
+  }
+  
+  const setSelectedMedia = (id) => {
+    const {playList} = data;
+    console.log("[setSelectedMedia] id=", id, playList);
+    if (id < 0 || id >= playList.length) {
       console.log("[setSelectedMedia] error: index out of range");
       return;
     }
-    const mediaPath = makeResourcePath(sMediaFileRoot, playList[id].id, 'mp3');
-    const desc = playList[id].desc;
-    setMediaSource(mediaPath);
+
+    // change runtime currentIndex
     data.currentIndex = id;
-
-//    const s = divObjs.lyricsArea.innerText;
-    divObjs.lyricsArea.innerText ='\n[Now playing...]: ' + desc;
-
-    console.log("[setSelectedMedia] TO DO ....");
+    doInitLyrics(); // which will in turn invoke audio player
   }
 
   const onAlbumsSelectionChange = () => {
@@ -151,8 +164,7 @@ const setSelectedMedia = (id) => {
       return;
     }
     data.currentAlbumIndex = index;
-    divObjs.lyricsArea.innerText = '[Current play list]: ' + playList.desc;
-
+  
     // load play list 
     const playListPath = makeResourcePath(sJsonFileRoot, playList.id, 'json');
 
@@ -304,6 +316,7 @@ const setSelectedMedia = (id) => {
   const onAudioPlay = (event) => {
     const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
     console.log("[onAudioPlay:]", readyState, divObjs.audio.currentTime, divObjs.audio.duration);
+    onReadyCallback(divObjs.audio);
   }
   const onAudioPlaying = (event) => {
     const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
@@ -312,19 +325,22 @@ const setSelectedMedia = (id) => {
   const onAudioPause = (event) => {
     if(divObjs.audio.ended) {
       console.log("[onAudioPause ended:]", data);
+      onEndedCallback(divObjs.audio);
       playNextSong();
+      return;
     }
     const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
     console.log("[onAudioPause:]", readyState, divObjs.audio.currentTime, divObjs.audio.duration);
+    onPayPauseCallback(divObjs.audio);
   }
+
   const onAudioTimeUpdate = (event) => {
-//    const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
-//    console.log("[onAudioTimeUpdate:]", event.timeStamp, readyState);
+    onCurrentTimeChange(divObjs.audio.currentTime);
   }
 
   return (
       <div className={styles.mainArea}>
-        <div id={sDivIDs.lyricsArea} className={styles.lyricsArea}> </div>
+        <canvas id={sDivIDs.lyricsArea} className={styles.lyricsArea}> </canvas>
         <div className={styles.audioPlayer}>
               <table> <tbody>
                   <tr>

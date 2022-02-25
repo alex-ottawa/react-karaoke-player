@@ -77,17 +77,4 @@ function loadPlayList (albumPath, callback) {
   console.log('[loadPlayList]--return 3');
 }
 
-function getLRCFilePath() {
-  const {playList, currentIndex} = data;
-  if (currentIndex < 0 || !playList || !playList.length) {
-    alert('[getLRCFilePath: no media files selected]');
-    return null;
-  }
-  const mediaFile = playList[currentIndex];
-  let sLRCFilePath = mediaFile.path; 
-  sLRCFilePath.replace(".lrc", ".mp3");
-  console.log('[getLRCFilePath] returns', sLRCFilePath);
-  return sLRCFilePath;
-} 
-
-export { data, resetData, getData, loadAlbums, loadPlayList, getLRCFilePath}
+export { data, resetData, getData, loadAlbums, loadPlayList}
