@@ -1,6 +1,13 @@
 import React from 'react';
 import axios from 'axios';
 
+// constant strings
+const cStr = {
+  font: '30px Arial',
+  fillStyleText: 'blue',
+  fillStyleDot: 'red'
+}
+
 let state = {
   inputLRCText: null,
   outLRCText: null,
@@ -86,7 +93,19 @@ function initLyrics() {
   if (lastLine && !lastLine.timeMax && state.media.duration && state.media.playing) {
     lastLine.timeMax = lastLine.time + 5;
   }
+  // clear canvas
+  initCanvas();
+
   console.log('###initLyrics end', state);
+}
+
+function initCanvas() {
+  console.log('###initCanvas');
+  // clear canvas
+  const {canvas, ctx} = state;
+  ctx.font = cStr.font;
+  ctx.fillStyle = cStr.fillStyleText;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
 function getCurrentLyricsLine() {
@@ -223,25 +242,6 @@ function convertToTimeString(currentTime) {
   return minutes + ':' + seconds;
 
 }
-function redrawTime(currentTime) {
-  const curTime = document.getElementById('curTime');
-  if (curTime) {
-    curTime.innerText = 'Time: [' + convertToTimeString(currentTime) + ']';
-  }
-  const curTime2 = document.getElementById('playtime');
-  if (curTime2) {
-    if(props.playMode) {
-      const duration = state.duration;
-      const tm = duration - currentTime;
-//				console.log('###KKContainer::redrawTime: ', currentTime, duration, tm);
-//				curTime2.innerText = '-' + convertToTimeString(tm);
-      const t1 = '-' + convertToTimeString(currentTime);
-      curTime2.innerText = t1 + '/' + convertToTimeString(tm);
-    } else {
-      curTime2.innerText = '[' + convertToTimeString(currentTime) + ']';
-    }
-  }
-}
 
 // only to be invoked by timer
 function drawCountDownNumber() {
@@ -251,8 +251,7 @@ function drawCountDownNumber() {
     !state.countDown.timeOut) {
       return;
     }
-  const canvas = state.canvas;
-  const ctx = state.ctx;
+  const {canvas, ctx} = state;
   ctx.clearRect(0, 0, canvas.width, canvas.height/2);
   if (state.countDown.timeOut.count === 0) {
     state.countDown = undefined;
@@ -264,7 +263,7 @@ function drawCountDownNumber() {
   const y = canvas.height/2 - r * 3;
   const a2 = 2 * Math.PI;
   let x = 20;
-  ctx.fillStyle = "red";
+  ctx.fillStyle = cStr.fillStyleDot;
   ctx.beginPath();
   while (cnt > 0) {
     ctx.arc(x, y, r, 0, a2);
@@ -307,81 +306,15 @@ function redrawCountDown(canvas, ctx, currentTime) {
   drawCountDownNumber(); // draw number 5
 }
 
-function redrawLinesEditorDelta(canvas, ctx, pos, currentTime) {
-  const dTime = currentTime - state.media.currentTime;
-  const dPixel = Math.round(dTime * pos.xPerSec);
-  if (dPixel < 1 || dPixel > pos.xMax) {
-    return;
-  }
-  let imgData = null;
-  try {
-    imgData = ctx.getImageData(pos.x0, 0, dPixel, 100);
-  } catch (err) {
-    console.log('redrawLinesEditorDelta--exception catched:', state.media.currentTime, pos.x0, dPixel, err);
-    return;
-  }
-  if (!imgData || !imgData.data || !imgData.data.length) {
-    return;
-  }
-  for (let i = 0; i < imgData.data.length; i += 4) {
-    if (imgData.data[i] || imgData.data[i + 1] || imgData.data[i + 2] || imgData.data[i + 3]) {
-      imgData.data[i] = 0;
-      imgData.data[i+1] = 0
-      imgData.data[i+2] = 255;
-      imgData.data[i+3] = 255;
-    }
-  }
-  ctx.putImageData(imgData, pos.x0, 0);
-  pos.x0 += dPixel;
-  state.media.currentTime = currentTime;
-}
-
-function redrawLinesEditor(canvas, ctx, currentTime, forceRedraw) {
-  const pos = state.pos[0];
-  if (!forceRedraw && pos.xMax) {
-    redrawLinesEditorDelta(canvas, ctx, pos, currentTime);
-  } else {
-    // clear the whole area
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // draw current line
-    const currentLine = pos.line;
-    let text = currentLine.text;
-    if (!currentLine.timeMax) {
-      text = text + '***';
-    }
-    ctx.font = '60px Arial';
-    ctx.fillStyle = "black";
-    ctx.strokeText(text, 0, 80);
-    if (currentLine.timeMax) {
-      pos.x0 = 0;
-      pos.xMax = ctx.measureText(text).width;
-      pos.xPerSec = pos.xMax / (currentLine.timeMax - currentLine.time);
-    }
-
-    // draw next line
-    text = (currentLine && currentLine.next) ? currentLine.next.text : '';
-    if (currentLine.next && currentLine.next.time && currentLine.next.time < 0) {
-      text = '***' + text;
-    }
-    if (currentLine.next && !currentLine.next.timeMax) {
-      text = text + '***';
-    }
-    ctx.font = '40px Arial';
-    ctx.fillStyle = "black";
-    ctx.fillText(text, 0, 160);
-  }
-  state.media.currentTime = currentTime;
-}
-
 function drawPlayModeLine(canvas, ctx, position) {
   const pos = state.pos[position];
   const line = pos.line;
   const text = line ? line.text : '';
-  ctx.clearRect(0, position * 100, canvas.width, canvas.height/2);
-  ctx.font = '60px Arial';
-  ctx.fillStyle = "blue";
-  ctx.strokeText(text, 0, 80 * (position + 1));
+  const h = canvas.height/2;
+  ctx.clearRect(0, position * h, canvas.width, h);
+//  ctx.font = cStr.font;
+  ctx.fillStyle = cStr.fillStyleText;
+  ctx.strokeText(text, 0, h * (position + 1));
   if (line && line.timeMax) {
     pos.x0 = 0;
     pos.xMax = ctx.measureText(text).width;
@@ -401,11 +334,12 @@ function drawPlayModeLineDelta(canvas, ctx, currentTime, position) {
   if (dPixel < 1 || dPixel > pos.xMax) {
     return;
   }
+  const h = canvas.height/2;
   let imgData = null;
   try {
-    imgData = ctx.getImageData(pos.x0, 100 * position, dPixel, 100);
+    imgData = ctx.getImageData(pos.x0, h * position, dPixel, h);
   } catch (err) {
-    console.log('drawPlayModeLineDelta--exception catched:', pos.x0, 100 * position, dPixel, err);
+    console.log('drawPlayModeLineDelta--exception catched:', pos.x0, h * position, dPixel, err);
     return;
   }
   if (!imgData || !imgData.data || !imgData.data.length) {
@@ -419,7 +353,7 @@ function drawPlayModeLineDelta(canvas, ctx, currentTime, position) {
       imgData.data[i+3] = 255;
     }
   }
-  ctx.putImageData(imgData, pos.x0, 100 * position);
+  ctx.putImageData(imgData, pos.x0, h * position);
   pos.x0 += dPixel;
 }
 
@@ -485,7 +419,6 @@ function onCurrentTimeChange (currentTime) {
     media.minTime > currentTime) {
     return;
   }
-  redrawTime(currentTime);
   loadLyrics(currentTime);
   redrawLines(currentTime);
 }
