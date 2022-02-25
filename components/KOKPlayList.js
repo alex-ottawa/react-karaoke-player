@@ -4,13 +4,19 @@ import axios from 'axios';
 let data = {
     albums: null,
     playList: null,
-    currentIndex: -1
+    currentIndex: -1,
+    currenAlbums: -1,
+    autoPlayMode: false,
+    serverCallback: null
 };
 
 function resetData() {
   data.albums = null;
   data.playList = null;
   data.currentIndex = -1;
+  data.currenAlbums = -1;
+  data.autoPlayMode = false;
+  data.serverCallback = null;
 };
 
 function resetPlayList() {
@@ -26,7 +32,7 @@ function loadAlbums (filePath, callback) {
   try {
         const self = this;
         resetData();
-        const serverRequest = axios.get(filePath /*"/audio/index.json"*/)
+        axios.get(filePath /*"/audio/index.json"*/)
             .then(function(result) {
               data.albums = result.data.albums;
               data.playList = null;
@@ -52,7 +58,7 @@ function loadPlayList (albumPath, callback) {
   try {
     const self = this;
     resetPlayList();
-    const serverRequest = axios.get(albumPath)
+    axios.get(albumPath)
       .then(function(result) {
         data.playList = result.data.list;
         if (callback) {

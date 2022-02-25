@@ -1,6 +1,7 @@
 import React, { useState }from 'react'
 import styles from "../styles/KOKPlayer.module.css";
 import {data, loadAlbums, loadPlayList} from "./KOKPlayList";
+import {booleanToInt, intToBoolean, makeResourcePath} from "./KOKUtils";
 
 const KOKPlayer = () => {
 
@@ -12,13 +13,23 @@ const KOKPlayer = () => {
     playList: "idPlayList",
     albums: "idAlbums",
     loadAlbums: "idLoadAlbums",
-    removeAlbums: "idRemoveAlbums"
+    removeAlbums: "idRemoveAlbums",
+    autoRepeat: "idAutoRepeat"
   }
 
   const sAutoPlayText = [
-    'No auto Play',
-    'Auto play'
+    'No auto play next song',
+    'Auto play next song'
   ];
+  const sAutoRepeatText = [
+    'No auto repeat',
+    'Auto repeat'
+  ];
+
+  const sAlbumsFile = 'index';
+  const sJsonFileRoot = '/audio';
+  const sMediaFileRoot = '/audio/mp3';
+  
 
   // Runtime DOM objects
   const divObjs = {
@@ -33,13 +44,14 @@ const KOKPlayer = () => {
   // used by dom objects
   const [mediaSource, setMediaSource] = useState("None"); // listItems[0]);
   const [autoPlayText, setAutoPlayText] = useState(sAutoPlayText[0]); 
+  const [autoRepeatText, setAutoRepeatText] = useState(sAutoRepeatText[0]); 
   
   // runtime states
   const [disableAlbums, setDisableAlbums] = useState(true);
   const [disablePlayList, setDisablePlayList] = useState(true);
   const [disableLoadAlbums, setDisableLoadAlbums] = useState(false);
-  const [disableRemoveAlbums, setDisableRemoveAlbums] = useState(true);
-  const [disableEraseList, setDisableEraseList] = useState(true);
+  const [disableAutoPlayNext, setDisableAutoPlayNext] = useState(true);
+  const [disableAutoRepeat, setDisableAutoRepeat] = useState(true);
   
   const serverRequestCallback = (dt) => {
     const fn = data.serverCallback;
@@ -59,7 +71,9 @@ const KOKPlayer = () => {
     divObjs.lyricsArea = document.getElementById(sDivIDs.lyricsArea);
     divObjs.navigationArea = document.getElementById(sDivIDs.navigationArea);
     const removeAlbums = document.getElementById(sDivIDs.removeAlbums);
-    removeAlbums.onclick = onRemoveAlbums.bind(this);
+    removeAlbums.onclick = onToogleAutoPlayNext.bind(this);
+    const autoRepeat = document.getElementById(sDivIDs.autoRepeat);
+    autoRepeat.onclick = onToogleAutoRepeat.bind(this);
 
     divObjs.albums = document.getElementById(sDivIDs.albums);
     divObjs.albums.onchange = onAlbumsSelectionChange.bind(this);
@@ -74,7 +88,7 @@ const KOKPlayer = () => {
     divObjs.audio.onpause = onAudioPause.bind(this);
     divObjs.initialized = true;
 
-    setDisableRemoveAlbums(false);
+    setDisableAutoPlayNext(false);
     return true;
   }
   const getDivAlbums = () => {
@@ -103,13 +117,13 @@ const KOKPlayer = () => {
   }
 
 const setSelectedMedia = (id) => {
-  console.log("[setSelectedMedia] id=", id);
   const {playList} = data;
-    if (id < 0 || id >= playList.length) {
+  console.log("[setSelectedMedia] id=", id, playList);
+  if (id < 0 || id >= playList.length) {
       console.log("[setSelectedMedia] error: index out of range");
       return;
     }
-    const mediaPath = '/audio/mp3/' + playList[id].id + '.mp3';
+    const mediaPath = makeResourcePath(sMediaFileRoot, playList[id].id, 'mp3');
     const desc = playList[id].desc;
     setMediaSource(mediaPath);
     data.currentIndex = id;
@@ -140,7 +154,7 @@ const setSelectedMedia = (id) => {
     divObjs.lyricsArea.innerText = '[Current play list]: ' + playList.desc;
 
     // load play list 
-    const playListPath = '/audio/' + playList.id + '.json';
+    const playListPath = makeResourcePath(sJsonFileRoot, playList.id, 'json');
 
     data.serverCallback = populatePlayListDropDown.bind(this);
     loadPlayList(playListPath, serverRequestCallback.bind(this));
@@ -188,7 +202,8 @@ const setSelectedMedia = (id) => {
     populateDropdown(getDivAlbums(), data.albums, true);
     setDisableAlbums(false);
     setDisableLoadAlbums(true);
-    setDisableEraseList(false);
+    setDisableAutoPlayNext(false);
+    setDisableAutoRepeat(false);
   }
 
   const onLoadAlbums = () => {
@@ -200,7 +215,7 @@ const setSelectedMedia = (id) => {
       }
       console.log("[onLoadAlbums:] calling loadAlbums, please wait...");
       data.serverCallback = onLoadAlbums.bind(this);
-      loadAlbums("/audio/index.json",serverRequestCallback.bind(this) );
+      loadAlbums(makeResourcePath(sJsonFileRoot, sAlbumsFile, 'json'),serverRequestCallback.bind(this) );
       return;
     }
    
@@ -212,11 +227,32 @@ const setSelectedMedia = (id) => {
     populateAlbums();
   }
 
-  const onRemoveAlbums = () => {
-    console.log("[onRemoveAlbums]:", data.autoPlayMode, divObjs);
-    data.autoPlayMode = (data.autoPlayMode == 0) ? 1 : 0;
-    setAutoPlayText(sAutoPlayText[data.autoPlayMode]);
-    console.log("[onRemoveAlbums]:", data.autoPlayMode);
+  const onToogleAutoPlayNext = () => {
+    console.log("[onToogleAutoPlayNext]:", data.autoPlayMode, divObjs);
+    data.autoPlayMode = !data.autoPlayMode;
+    setAutoPlayText(sAutoPlayText[booleanToInt(data.autoPlayMode)]);
+    console.log("[onToogleAutoPlayNext]:", data.autoPlayMode);
+
+    // automatically disable loop
+    if(data.autoPlayMode) {
+      const {audio} = divObjs;
+      audio.loop = false;
+      setAutoRepeatText(sAutoRepeatText[booleanToInt(audio.loop)]);
+    }
+  }
+
+  const onToogleAutoRepeat = () => {
+    const {audio} = divObjs;
+    console.log("[onToogleAutoRepeat]:", audio.loop, divObjs);
+    audio.loop = !audio.loop;
+    console.log("[onToogleAutoRepeat]:", audio.loop);
+    setAutoRepeatText(sAutoRepeatText[booleanToInt(audio.loop)]);
+
+    // automatically disable auto play next
+    if(audio.loop) {
+      data.autoPlayMode = false;
+      setAutoPlayText(sAutoPlayText[booleanToInt(data.autoPlayMode)]);
+    }
   }
 
   const playNextSong = () => {
@@ -294,11 +330,16 @@ const setSelectedMedia = (id) => {
                   <tr>
                     <td><audio controls autoPlay src={mediaSource} id={sDivIDs.audio}></audio></td>
                     <td><button id={sDivIDs.loadAlbums} onClick={() => onLoadAlbums()}  disabled={disableLoadAlbums}>Load play lists</button></td>
-                    <td><button id={sDivIDs.removeAlbums} disabled={disableRemoveAlbums}> {autoPlayText} </button></td>
                     <td><select name={sDivIDs.albums} id={sDivIDs.albums}  disabled={disableAlbums}></select></td>
                     <td><select name={sDivIDs.playList} id={sDivIDs.playList} disabled={disablePlayList}></select></td>
                   </tr>
               </tbody></table>
+        </div>
+        <div className={styles.navigationArea}>
+          <table className={styles.table}> <tbody><tr>
+            <td><button id={sDivIDs.removeAlbums} disabled={disableAutoPlayNext}> {autoPlayText} </button></td>
+            <td><button id={sDivIDs.autoRepeat} disabled={disableAutoRepeat}> {autoRepeatText} </button></td>
+          </tr></tbody></table>
         </div>
       </div>
     );
