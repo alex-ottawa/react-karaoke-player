@@ -34,5 +34,7 @@ yarn-error.log*
 # vercel
 .vercel
 
-# media files
+# media and other private files
 /public/audio
+/sampleCode
+

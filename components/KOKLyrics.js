@@ -3,7 +3,7 @@ import axios from 'axios';
 
 // constant strings
 const cStr = {
-  font: '30px Arial',
+  font: '25px SimSun', //font-family: cursive,SimSun, NSimSun, SimSun-ExtB;
   fillStyleText: 'blue',
   fillStyleDot: 'red'
 }
@@ -229,20 +229,6 @@ function parseLines(data) {
   });
 }
 
-function convertToTimeString(currentTime) {
-  let minutes = '' + Math.floor(currentTime/60);
-  if (minutes.length === 1) {
-    minutes = '0' + minutes;
-  }
-  let seconds = currentTime%60;
-  seconds = seconds.toFixed(2);
-  if (seconds.indexOf('.') < 2) {
-    seconds = '0' + seconds;
-  }
-  return minutes + ':' + seconds;
-
-}
-
 // only to be invoked by timer
 function drawCountDownNumber() {
   if (!state.canvas || 
@@ -280,8 +266,8 @@ function redrawCountDown(canvas, ctx, currentTime) {
   state.media.currentTime = currentTime;
   if (!state.countDown.drawn) {
     // draw dot dot dot and next line
-    drawPlayModeLine(canvas, ctx, 0);
-    drawPlayModeLine(canvas, ctx, 1);
+    drawLine(canvas, ctx, 0);
+    drawLine(canvas, ctx, 1);
     state.countDown.drawn = true;
     return;
   }
@@ -306,15 +292,16 @@ function redrawCountDown(canvas, ctx, currentTime) {
   drawCountDownNumber(); // draw number 5
 }
 
-function drawPlayModeLine(canvas, ctx, position) {
+// position can be 0 or 1
+function drawLine(canvas, ctx, position) {
   const pos = state.pos[position];
   const line = pos.line;
   const text = line ? line.text : '';
-  const h = canvas.height/2;
+  let h = canvas.height/2;
   ctx.clearRect(0, position * h, canvas.width, h);
-//  ctx.font = cStr.font;
   ctx.fillStyle = cStr.fillStyleText;
-  ctx.strokeText(text, 0, h * (position + 1));
+  h = (position > 0) ? h + canvas.height/3 : canvas.height/3;
+  ctx.strokeText(text, 0, h);
   if (line && line.timeMax) {
     pos.x0 = 0;
     pos.xMax = ctx.measureText(text).width;
@@ -322,7 +309,7 @@ function drawPlayModeLine(canvas, ctx, position) {
   }
 }
 
-function drawPlayModeLineDelta(canvas, ctx, currentTime, position) {
+function drawLineDelta(canvas, ctx, currentTime, position) {
   const pos = state.pos[position];
   const line = pos.line;
   if (!line || line.time < 0 || !line.timeMax || line.time > currentTime || line.timeMax < currentTime) {
@@ -339,7 +326,7 @@ function drawPlayModeLineDelta(canvas, ctx, currentTime, position) {
   try {
     imgData = ctx.getImageData(pos.x0, h * position, dPixel, h);
   } catch (err) {
-    console.log('drawPlayModeLineDelta--exception catched:', pos.x0, h * position, dPixel, err);
+    console.log('drawLineDelta--exception catched:', pos.x0, h * position, dPixel, err);
     return;
   }
   if (!imgData || !imgData.data || !imgData.data.length) {
@@ -374,9 +361,9 @@ function redrawLines(currentTime, forceRedraw) {
   state.pos.forEach((p, position) => {
     if (p) {
       if (!p.xMax || forceRedraw) {
-        drawPlayModeLine(canvas, ctx, position);
+        drawLine(canvas, ctx, position);
       } else if (p.line === currentLine) {
-        drawPlayModeLineDelta(canvas, ctx, currentTime, position);
+        drawLineDelta(canvas, ctx, currentTime, position);
       }
     }
   });
