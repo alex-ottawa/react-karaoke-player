@@ -6,7 +6,7 @@ let data = {
     playList: null,
     currentIndex: -1,
     currenAlbums: -1,
-    autoPlayMode: false,
+    autoPlayNext: false,
     serverCallback: null
 };
 
@@ -15,7 +15,7 @@ function resetData() {
   data.playList = null;
   data.currentIndex = -1;
   data.currenAlbums = -1;
-  data.autoPlayMode = false;
+  data.autoPlayNext = false;
   data.serverCallback = null;
 };
 
