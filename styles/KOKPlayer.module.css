@@ -23,11 +23,12 @@
   --bar-bg: #EFF2F5;
   --knobby: #A59034;
   --selectedKnobby: #5126C9;
-
+  visibility: hidden;
   background: var(--bar-bg);;
   border-radius: 10px;
   position: relative;
   width: 100%;
+  height: 0px;
   outline: none;
   border: 0px;
 }
@@ -49,4 +50,10 @@
   
 .table {
   border: 0px solid black;
+}
+.imgSpacerL {
+  width: 32px;
+}
+.imgSpacer {
+  width: 16px;
 }

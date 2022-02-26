@@ -14,8 +14,10 @@ const KOKPlayer = () => {
     playList: "idPlayList",
     albums: "idAlbums",
     loadAlbums: "idLoadAlbums",
-    removeAlbums: "idRemoveAlbums",
-    autoRepeat: "idAutoRepeat"
+    autoPlayNext: "idAutoPlayNext",
+    autoRepeat: "idAutoRepeat",
+    autoPlayNextImg: "idAutoPlayNextImg",
+    autoRepeatImg: "idAutoRepeatImg"
   }
 
   const sAutoPlayText = [
@@ -46,6 +48,8 @@ const KOKPlayer = () => {
   const [mediaSource, setMediaSource] = useState("None"); // listItems[0]);
   const [autoPlayText, setAutoPlayText] = useState(sAutoPlayText[0]); 
   const [autoRepeatText, setAutoRepeatText] = useState(sAutoRepeatText[0]); 
+  const [autoPlayNextImg, setAutoPlayNextImg] = useState('no-auto-play-next.gif');
+  const [autoRepeatImg, setAutoRepeatImg] = useState('no-loop.gif');
   
   // runtime states
   const [disableAlbums, setDisableAlbums] = useState(true);
@@ -71,10 +75,14 @@ const KOKPlayer = () => {
     divObjs.audio = document.getElementById(sDivIDs.audio);
     divObjs.lyricsArea = document.getElementById(sDivIDs.lyricsArea);
     divObjs.navigationArea = document.getElementById(sDivIDs.navigationArea);
-    const removeAlbums = document.getElementById(sDivIDs.removeAlbums);
-    removeAlbums.onclick = onToogleAutoPlayNext.bind(this);
-    const autoRepeat = document.getElementById(sDivIDs.autoRepeat);
-    autoRepeat.onclick = onToogleAutoRepeat.bind(this);
+ //   const autoPlayNext = document.getElementById(sDivIDs.autoPlayNext);
+ //   autoPlayNext.onclick = onToogleAutoPlayNext.bind(this);
+    const autoPlayNextImg = document.getElementById(sDivIDs.autoPlayNextImg);
+    autoPlayNextImg.onclick = onToogleAutoPlayNext.bind(this);
+//    const autoRepeat = document.getElementById(sDivIDs.autoRepeat);
+//    autoRepeat.onclick = onToogleAutoRepeat.bind(this);
+    const autoRepeatImg = document.getElementById(sDivIDs.autoRepeatImg);
+    autoRepeatImg.onclick = onToogleAutoRepeat.bind(this);
 
     divObjs.albums = document.getElementById(sDivIDs.albums);
     divObjs.albums.onchange = onAlbumsSelectionChange.bind(this);
@@ -240,30 +248,37 @@ const KOKPlayer = () => {
   }
 
   const onToogleAutoPlayNext = () => {
-    console.log("[onToogleAutoPlayNext]:", data.autoPlayMode, divObjs);
+    console.log("[onToogleAutoPlayNext] --1:", data.autoPlayMode, divObjs);
     data.autoPlayMode = !data.autoPlayMode;
-    setAutoPlayText(sAutoPlayText[booleanToInt(data.autoPlayMode)]);
-    console.log("[onToogleAutoPlayNext]:", data.autoPlayMode);
+//    setAutoPlayText(sAutoPlayText[booleanToInt(data.autoPlayMode)]);
+    console.log("[onToogleAutoPlayNext] --2:", data.autoPlayMode);
 
     // automatically disable loop
+    setDisableAutoPlayNext(data.autoPlayMode);
     if(data.autoPlayMode) {
       const {audio} = divObjs;
       audio.loop = false;
-      setAutoRepeatText(sAutoRepeatText[booleanToInt(audio.loop)]);
+//      setAutoRepeatText(sAutoRepeatText[booleanToInt(audio.loop)]);
+      setAutoPlayNextImg('auto-play-next.gif');
+    } else {
+      setAutoPlayNextImg('no-auto-play-next.gif');
     }
   }
 
   const onToogleAutoRepeat = () => {
     const {audio} = divObjs;
-    console.log("[onToogleAutoRepeat]:", audio.loop, divObjs);
+    console.log("[onToogleAutoRepeat] --1:", audio.loop, divObjs);
     audio.loop = !audio.loop;
-    console.log("[onToogleAutoRepeat]:", audio.loop);
-    setAutoRepeatText(sAutoRepeatText[booleanToInt(audio.loop)]);
+    console.log("[onToogleAutoRepeat] --2:", audio.loop);
+//    setAutoRepeatText(sAutoRepeatText[booleanToInt(audio.loop)]);
 
     // automatically disable auto play next
+    setDisableAutoRepeat(audio.loop);  
     if(audio.loop) {
       data.autoPlayMode = false;
-      setAutoPlayText(sAutoPlayText[booleanToInt(data.autoPlayMode)]);
+      setAutoRepeatImg('loop.gif');
+    } else {
+      setAutoRepeatImg('no-loop.gif');
     }
   }
 
@@ -348,12 +363,16 @@ const KOKPlayer = () => {
                     <td><button id={sDivIDs.loadAlbums} onClick={() => onLoadAlbums()}  disabled={disableLoadAlbums}>Load play lists</button></td>
                     <td><select name={sDivIDs.albums} id={sDivIDs.albums}  disabled={disableAlbums}></select></td>
                     <td><select name={sDivIDs.playList} id={sDivIDs.playList} disabled={disablePlayList}></select></td>
+                    <td><div className={styles.imgSpacerL} /></td>
+                    <td><img id={sDivIDs.autoPlayNextImg} src={autoPlayNextImg} disabled={disableAutoPlayNext}></img></td>
+                    <td><div className={styles.imgSpacer} /></td>
+                    <td><img id={sDivIDs.autoRepeatImg} src={autoRepeatImg} disabled={disableAutoRepeat}></img></td>
                   </tr>
               </tbody></table>
         </div>
         <div className={styles.navigationArea}>
           <table className={styles.table}> <tbody><tr>
-            <td><button id={sDivIDs.removeAlbums} disabled={disableAutoPlayNext}> {autoPlayText} </button></td>
+            <td><button id={sDivIDs.autoPlayNext} disabled={disableAutoPlayNext}> {autoPlayText} </button></td>
             <td><button id={sDivIDs.autoRepeat} disabled={disableAutoRepeat}> {autoRepeatText} </button></td>
           </tr></tbody></table>
         </div>
