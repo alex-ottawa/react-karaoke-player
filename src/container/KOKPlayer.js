@@ -1,27 +1,24 @@
 import React, { Component } from 'react';
-import styles from "../styles/KOKPlayer.css";
+// import styles from "../styles/KOKPlayer.css";
 import { loadLRCFile, onReadyCallback, onEndedCallback, onPayPauseCallback, onCurrentTimeChange } from "./KOKLyrics";
 import {booleanToInt, intToBoolean, makeResourcePath} from "./KOKUtils";
+
+const cText = {
+  autoPlayNextImg: '/img/auto-play-next.gif',
+  noAutoPlayNextImg: '/img/no-auto-play-next.gif',
+  autoRepeatImg: '/img/loop.gif',
+  noAutoRepeatImg: '/img/no-loop.gif'
+}
 
 // DOM object ids
 const sDivIDs = {
   audio: "idAudio",
   lyricsArea: "idLyricsArea",
-  navigationArea: "idNavigationArea",
   playList: "idPlayList",
   albums: "idAlbums",
   autoPlayNext: "idAutoPlayNext",
   autoRepeat: "idAutoRepeat",
 }
-
-const sAutoPlayText = [
-  'No auto play next song',
-  'Auto play next song'
-];
-const sAutoRepeatText = [
-  'No auto repeat',
-  'Auto repeat'
-];
 
 const sAlbumsFile = 'index';
 const sJsonFileRoot = '/audio';
@@ -32,17 +29,7 @@ export default class KOKPlayer extends Component {
   
       // runtime states
       this.state = { 
-        // Runtime DOM objects
-        divObjs: {
-          audio: null,
-          navigationArea: null,
-          playList: null,
-          albums: null,
-          initialized: false
-        },
-        // used by dom objects
-        autoPlayNextImg: '/img/no-auto-play-next.gif',
-        autoRepeatImg: '/img/no-loop.gif'
+          audio: null
       }
 
       this.onAlbumSelectionChange = this.onAlbumSelectionChange.bind(this);
@@ -53,20 +40,21 @@ export default class KOKPlayer extends Component {
       this.onAudioPlay = this.onAudioPlay.bind(this);
       this.onAudioPlaying = this.onAudioPlaying.bind(this);
       this.onAudioPause = this.onAudioPause.bind(this);
+      this.onToogleAutoPlayNext = this.onToogleAutoPlayNext.bind(this);
+      this.onToogleAutoRepeat = this.onToogleAutoRepeat.bind(this);
     }
 
   postLoadLRCFile(result) {
-    console.log("[KOKPlayer::postLoadLRCFile-result]", result);
+//    console.log("[KOKPlayer::postLoadLRCFile-result]", result);
   }
 
 	shouldComponentUpdate(nextProps) {
-    console.log("[KOKPlayer::shouldComponentUpdate(nextProps)]", nextProps);
+    console.log("[KOKPlayer::shouldComponentUpdate(nextProps)]", nextProps, this.state);
     if (nextProps == this.props) {
-	//		this.loadLRC(nextProps.lrcSource, nextProps.audioSource);
-        console.log("[KOKPlayer::shouldComponentUpdate] no data change");
+        console.log("[KOKPlayer::shouldComponentUpdate] no change");
         return false;
 		}
-    console.log("[KOKPlayer::shouldComponentUpdate] data changed");
+    console.log("[KOKPlayer::shouldComponentUpdate] changed");
     if(nextProps.lrcSource !== this.props.lrcSource) {
       // load lyrics
       var divLyricsArea = document.getElementById(sDivIDs.lyricsArea);
@@ -75,74 +63,42 @@ export default class KOKPlayer extends Component {
 		return true;
 	}
 
-	componentWillMount() {
-    const {albums, playList} = this.props;
-	  console.log("[KOKPlayer::componentWillMount]", albums, playList);
-    const {divObjs} = this.state;
-    if(!divObjs.initialized) {
-      this.iniDomObjects();
-    }
-  }
-
 	componentDidMount() {
-    const {albums, playList} = this.props;
-	  console.log("[KOKPlayer::componentDidMount]", albums, playList);
-    const {divObjs} = this.state;
-    if(!divObjs.initialized) {
-      this.iniDomObjects();
+    const {audio} = this.state;
+    if(!audio) {
+      this.state.audio = document.getElementById(sDivIDs.audio);
     }
+	  console.log("[KOKPlayer::componentDidMount]", audio);
   }
 
-  componentWillUnmount() {
-	  console.log("[KOKPlayer::componentWillUnmount]");
-  }
-
-  iniDomObjects  () {
-    console.log("[iniDomObjects] state=", this.state);
-    const {divObjs} = this.state;
-
-    divObjs.initialized = false;
-    divObjs.audio = document.getElementById(sDivIDs.audio);
-    if(!divObjs.audio) {
-      return false;
+  doPlaySong(nIndex) {
+    const {playList, onSongSelectionCallback} = this.props;
+    if(playList) {
+      const song = playList[nIndex];
+      if(onSongSelectionCallback) {
+        onSongSelectionCallback(song.id);
+      }
     }
-/*
-    console.log("[iniDomObjects:", divObjs);
-    divObjs.audio.ontimeupdate = this.onAudioTimeUpdate.bind(this);
-    divObjs.audio.oncanplay = this.onCanPlay.bind(this);
-    divObjs.audio.onplay = this.onAudioPlay.bind(this);
-    divObjs.audio.onplaying = this.onAudioPlaying.bind(this);
-    divObjs.audio.onpause = this.onAudioPause.bind(this);*/
-    divObjs.initialized = true;
-    return true;
   }
 
   onSongSelectionChange () {
-    const {divObjs} = this.state;
-    divObjs.playList = document.getElementById(sDivIDs.playList);
-    console.log("[onSongSelectionChange:]", divObjs.playList);
-    if (divObjs.playList && divObjs.playList.options && divObjs.playList.options.length) {
-      const index = divObjs.playList.options.selectedIndex - 1;
+    const elPlayList = document.getElementById(sDivIDs.playList);
+    console.log("[onSongSelectionChange:]", elPlayList);
+    if (elPlayList && elPlayList.options && elPlayList.options.length) {
+      const index = elPlayList.options.selectedIndex - 1;
       console.log("[onSongSelectionChange] index=", index);
       if (index < 0) {
         return;
       }
-      const {playList, onSongSelectionCallback} = this.props;
-      if(playList) {
-        const song = playList[index];
-        if(onSongSelectionCallback) {
-          onSongSelectionCallback(song.id);
-        }
-      }
+      this.doPlaySong(index);
     }
   }
 
-  onAlbumSelectionChange = () => {
-    const {divObjs} = this.state;
-    divObjs.albums = document.getElementById(sDivIDs.albums);
-    console.log("[onAlbumSelectionChange:]", divObjs.albums);
-    if (divObjs.albums && divObjs.albums.options && divObjs.albums.options.length) {
-      const index = divObjs.albums.options.selectedIndex - 1;
+  onAlbumSelectionChange () {
+    const elAlbums = document.getElementById(sDivIDs.albums);
+    console.log("[onAlbumSelectionChange:]", elAlbums);
+    if (elAlbums && elAlbums.options && elAlbums.options.length) {
+      const index = elAlbums.options.selectedIndex - 1;
       console.log("[onAlbumSelectionChange] index=", index);
       if (index < 0) {
         return;
@@ -157,68 +113,49 @@ export default class KOKPlayer extends Component {
     }
   }
 
-  onToogleAutoPlayNext = () => {
-    console.log("[KOKPlayer::onToogleAutoPlayNext] ", event);
-/*    const {divObjs, autoPlayNextImg} = this.state;
-    if(!divObjs.initialized) {
-      return;
+  onToogleAutoPlayNext () {
+    console.log("[KOKPlayer::onToogleAutoPlayNext] ");
+    const {onToogleAutoPlayNextCallback} = this.props;
+
+    if(onToogleAutoPlayNextCallback) {
+      onToogleAutoPlayNextCallback();
     }
-
-    if(divObjs.audio.loop) {
-      console.log("[onToogleAutoPlayNext] cannot change mode while auto loop is enabled");
-      return;
-    }
-
-    console.log("[onToogleAutoPlayNext] --1:", data.autoPlayNext, divObjs);
-    data.autoPlayNext = !data.autoPlayNext;
-    console.log("[onToogleAutoPlayNext] --2:", data.autoPlayNext);
-
-    if(data.autoPlayNext) {
-      const {audio} = divObjs;
-      audio.loop = false;
-      this.setState(autoPlayNextImg, 'auto-play-next.gif');
-    } else {
-      this.setState(autoPlayNextImg, 'no-auto-play-next.gif');
-    }*/
   }
 
-  onToogleAutoRepeat = (event) => {
-    console.log("[KOKPlayer::onToogleAutoRepeat] ", event);
-/*    const {divObjs, autoRepeatImg} = this.state;
-    if(!divObjs.initialized) {
-      return;
-    }
-    if(data.autoPlayNext) {
-      console.log("[onToogleAutoPlayNext] cannot change mode while auto play next is enabled");
-      return;
-    }
-    const {audio} = divObjs;
-    console.log("[onToogleAutoRepeat] --1:", audio.loop, divObjs);
-    audio.loop = !audio.loop;
-    console.log("[onToogleAutoRepeat] --2:", audio.loop);
+  onToogleAutoRepeat () {
+    console.log("[KOKPlayer::onToogleAutoRepeat] ");
+    const {onToogleAutoRepeatCallback} = this.props;
 
-    if(audio.loop) {
-      data.autoPlayNext = false;
-      this.setState(autoRepeatImg, 'loop.gif');
-    } else {
-      this.setState(autoRepeatImg, 'no-loop.gif');
-    } */
+    if(onToogleAutoRepeatCallback) {
+      onToogleAutoRepeatCallback();
+    }
   }
 
-  playNextSong = () => {
-    const {currentIndex, autoPlayNext} = data;
-    console.log("[playNextSong]:", autoPlayNext, currentIndex);
-    if(autoPlayNext == 0) {
+  playNextSong () {
+    const {autoPlayNext} = this.props;
+    console.log("[playNextSong]-1:", autoPlayNext);
+    if(!autoPlayNext) {
       return;
     }
-    const {playList} = divObjs;
-    const id = playList.options.selectedIndex + 1;
-    if (id >= playList.options.length) {
-      playList.options.selectedIndex = 1;
-    } else {
-      playList.options.selectedIndex = id;
-    }
-    this.setSelectedMedia(playList.options.selectedIndex - 1);
+
+    try {
+      const el = document.getElementById(sDivIDs.playList);
+      console.log("[playNextSong]-2:", el);
+      if(el && el.options) {
+        let nIndex = el.selectedIndex + 1;
+        if(nIndex >= el.options.length) {
+          nIndex = 1;
+        }
+        console.log("[playNextSong]-3:", nIndex, el.options[nIndex]);
+        el.selectedIndex = nIndex;
+        el.value = el.options[nIndex].value;
+        this.doPlaySong(nIndex - 1);
+      } else {
+        console.log("[playNextSong]-4 no el.options");
+      }
+    } catch (e) {
+      console.log("[playNextSong]-5 exception", e);
+    };
   }
 
   /* Audio play sequences (normal):
@@ -247,45 +184,45 @@ export default class KOKPlayer extends Component {
 
   */
   
-  onCanPlay = (event) => {
+  onCanPlay (event) {
     console.log("[KOKPlayer::onCanPlay:]", event);
-    const {divObjs} = this.state;
-    const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
-    console.log("[onCanPlay:]", readyState, divObjs.audio.currentTime, divObjs.audio.duration);
+    const {audio} = this.state;
+    const readyState = audio ? audio.readyState : -1;
+    console.log("[onCanPlay:]", readyState, audio.currentTime, audio.duration);
   } 
-  onAudioPlay = (event) => {
+  onAudioPlay (event) {
     console.log("[KOKPlayer::onAudioPlay:]", event);
-    const {divObjs} = this.state;
-    const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
-    console.log("[onAudioPlay:]", readyState, divObjs.audio.currentTime, divObjs.audio.duration);
-    onReadyCallback(divObjs.audio);
+    const {audio} = this.state;
+    const readyState = audio ? audio.readyState : -1;
+    console.log("[onAudioPlay:]", readyState, audio.currentTime, audio.duration);
+    onReadyCallback(audio);
   }
-  onAudioPlaying = (event) => {
+  onAudioPlaying (event) {
     console.log("[KOKPlayer::onAudioPlaying:]", event);
-    const {divObjs} = this.state;
-    const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
-    console.log("[onAudioPlaying:]", readyState, divObjs.audio.currentTime, divObjs.audio.duration);
+    const {audio} = this.state;
+    const readyState = audio ? audio.readyState : -1;
+    console.log("[onAudioPlaying:]", readyState, audio.currentTime, audio.duration);
   }
-  onAudioPause = (event) => {
-    const {divObjs} = this.state;
-    if(divObjs.audio.ended) {
-      console.log("[onAudioPause ended:]", data);
-      onEndedCallback(divObjs.audio);
-      playNextSong();
+  onAudioPause (event) {
+    const {audio} = this.state;
+    if(audio.ended) {
+      console.log("[onAudioPause ended:]");
+      onEndedCallback(audio); // notify lyrics
+      this.playNextSong();
       return;
     }
-    const readyState = divObjs.audio ? divObjs.audio.readyState : -1;
-    console.log("[onAudioPause:]", readyState, divObjs.audio.currentTime, divObjs.audio.duration);
-    onPayPauseCallback(divObjs.audio);
+    const readyState = audio ? audio.readyState : -1;
+    console.log("[onAudioPause:]", readyState, audio.currentTime, audio.duration);
+    onPayPauseCallback(audio);
   }
 
-  onAudioTimeUpdate = (event) => {
-    const {divObjs} = this.state;
-    onCurrentTimeChange(divObjs.audio.currentTime);
+  onAudioTimeUpdate (event) {
+    const {audio} = this.state;
+    onCurrentTimeChange(audio.currentTime);
   }
 
-  renderAlbums (albums) {
-    console.log("[KOKPlayer::renderAlbums:]", this.props, this.state);
+  renderAlbums () {
+    const {albums} = this.props;
     if (!albums || albums.length < 1) {
       console.log("[KOKPlayer::renderPlayList:] no albums");
       return (
@@ -313,8 +250,32 @@ export default class KOKPlayer extends Component {
     );
   }
 
-  renderPlayList (playList) {
-    console.log("[KOKPlayer::renderPlayList:]", this.props);
+  renderAutoPlayNextButton () {
+    const {autoPlayNext, autoRepeat} = this.props;
+    const imgSource =  autoPlayNext ? cText.autoPlayNextImg : cText.noAutoPlayNextImg;
+    return (
+      <img
+        id={sDivIDs.autoPlayNext}
+        onClick={this.onToogleAutoPlayNext}
+        src={imgSource}
+      />
+    );
+  }
+
+  renderAutoRepeatButton () {
+    const {autoRepeat} = this.props;
+    const imgSource =  autoRepeat ? cText.autoRepeatImg : cText.noAutoRepeatImg;
+    return (
+      <img
+      id={sDivIDs.autoRepeat} 
+      onClick={this.onToogleAutoRepeat}
+      src={imgSource} />
+    );
+  }
+
+  renderPlayList () {
+    const {playList} = this.props;
+ //   console.log("[KOKPlayer::renderPlayList:]", this.props);
     if (!playList || playList.length < 1) {
       console.log("[KOKPlayer::renderPlayList:] no playList");
       return (
@@ -333,6 +294,7 @@ export default class KOKPlayer extends Component {
         );
     });
 
+
     return (
           <select 
             name={sDivIDs.playList} 
@@ -342,47 +304,45 @@ export default class KOKPlayer extends Component {
     );
   }
 
+  /*
+  Note: the width and height set for canvas do not have unit, i.e. px.
+  It's porpose is to define font aspect! Fonts will be screwed if these values are set as
+  400px or 100%.
+  */
   render() {
-    const {autoPlayNextImg, autoRepeatImg} = this.state;
-    const {albums, currentAlbum, playList, currentSong, autoPlay, audioSource} = this.props;
-    console.log("[KOKPlayer::render()-albums, playList]", albums, playList);
+    const {autoRepeat, audioSource} = this.props;
 
     return (
-          <div className={styles.mainArea}>
-            <div className={styles.lyricsArea}>
-              <canvas id={sDivIDs.lyricsArea}> </canvas>
+          <div id="id-main-area" className="main-area">
+            <div className="lyrics-area-wraper">
+              <canvas id={sDivIDs.lyricsArea}  width="1400" height="600"> </canvas>
             </div>
-            <div className={styles.audioPlayer}>
-                  <table><tbody>
-                      <tr>
-                        <td>
-                          <audio
-                            controls
-                            autoPlay 
-                            onTimeUpdate={this.onAudioTimeUpdate}
-                            onCanPlay={this.onCanPlay}
-                            onPlay={this.onAudioPlay}
-                            onPlaying={this.onAudioPlaying}
-                            onPause={this.onAudioPause}
-                            src={audioSource} 
-                            id={sDivIDs.audio}>
-                          </audio>
-                        </td>
-                        <td>{this.renderAlbums(albums)}</td>
-                        <td>{this.renderPlayList(playList)}</td>
-                        <td><div className={styles.imgSpacerL} /></td>
-                        <td><img 
-                              id={sDivIDs.autoPlayNext} 
-                              onClick={() => this.onToogleAutoPlayNext.bind(this)}
-                              src={autoPlayNextImg}
-                              ></img></td>
-                        <td><div className={styles.imgSpacer} /></td>
-                        <td><img 
-                              id={sDivIDs.autoRepeat} 
-                              onClick={() => this.onToogleAutoRepeat.bind(this)}
-                              src={autoRepeatImg}></img></td>
-                      </tr>
-                  </tbody></table>
+            <div id="id-kok-player-wrapper" className="kok-player-wrapper">
+              <div id="id-kok-audio" className="kok-audio">
+                <audio
+                  controls
+                  autoPlay
+                  loop={autoRepeat}
+                  onTimeUpdate={this.onAudioTimeUpdate}
+                  onCanPlay={this.onCanPlay}
+                  onPlay={this.onAudioPlay}
+                  onPlaying={this.onAudioPlaying}
+                  onPause={this.onAudioPause}
+                  src={audioSource} 
+                  id={sDivIDs.audio} />
+              </div>
+              <div id='id-kok-buttun-next' className='kok-buttun'>
+                {this.renderAutoPlayNextButton()}
+              </div>
+              <div id='id-kok-buttun-loop' className='kok-buttun'>
+              {this.renderAutoRepeatButton()}
+              </div>
+              <div id='id-kok-drop-down-list-albums' className='kok-drop-down-list'>
+                {this.renderAlbums()}
+              </div>
+              <div id='id-kok-drop-down-list-playlist' className='kok-drop-down-list'>
+                {this.renderPlayList()}
+              </div>
             </div>
           </div>
         );

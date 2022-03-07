@@ -2,11 +2,12 @@ import React from 'react';
 import axios from 'axios';
 
 // constant strings
-const cStr = {
-  font: '24px NSimSun', //font-family: cursive,SimSun, NSimSun, SimSun-ExtB;
-  fillStyleText: '#000000',
-  fillStyleDot: '#ff0000'
+const cValue = {
+  font: '92px SimSun', //font-family: cursive,SimSun, NSimSun, SimSun-ExtB;
+  fillStyleText: '#0000ff',
+  fillStyleDot: '#ff0000',
 }
+const lineOffset = 15;
 
 let state = {
   inputLRCText: null,
@@ -101,8 +102,8 @@ function initCanvas() {
   console.log('###initCanvas');
   // clear canvas
   const {canvas, ctx} = state;
-  ctx.font = cStr.font;
-  ctx.fillStyle = cStr.fillStyleText;
+  ctx.font = cValue.font;
+  ctx.fillStyle = cValue.fillStyleText;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
@@ -247,7 +248,7 @@ function drawCountDownNumber() {
   const y = canvas.height/2 - r * 3;
   const a2 = 2 * Math.PI;
   let x = 20;
-  ctx.fillStyle = cStr.fillStyleDot;
+  ctx.fillStyle = cValue.fillStyleDot;
   ctx.beginPath();
   while (cnt > 0) {
     ctx.arc(x, y, r, 0, a2);
@@ -297,11 +298,11 @@ function drawLine(canvas, ctx, position) {
   const text = line ? line.text : '';
   let h = canvas.height/2;
   ctx.clearRect(0, position * h, canvas.width, h);
-  ctx.fillStyle = cStr.fillStyleText;
+  ctx.fillStyle = cValue.fillStyleText;
   h = (position > 0) ? h + canvas.height/3 : canvas.height/3;
-  ctx.fillText(text, 0, h);
+  ctx.fillText(text, lineOffset, h);
   if (line && line.timeMax) {
-    pos.x0 = 0;
+    pos.x0 = lineOffset;
     pos.xMax = ctx.measureText(text).width;
     pos.xPerSec = pos.xMax / (line.timeMax - line.time);
   }
@@ -353,9 +354,9 @@ function drawLineDelta(canvas, ctx, currentTime, position) {
   }
   for (let i = 0; i < imgData.data.length; i += 4) {
     if (imgData.data[i] || imgData.data[i + 1] || imgData.data[i + 2] || imgData.data[i + 3]) {
-      imgData.data[i] = 0;
+      imgData.data[i] = 255;
       imgData.data[i+1] = 0
-      imgData.data[i+2] = 255;
+      imgData.data[i+2] = 0;
       imgData.data[i+3] = 255;
     }
   }
