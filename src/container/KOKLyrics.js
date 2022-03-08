@@ -299,7 +299,7 @@ function drawLine(canvas, ctx, position) {
   let h = canvas.height/2;
   ctx.clearRect(0, position * h, canvas.width, h);
   ctx.fillStyle = cValue.fillStyleText;
-  h = (position > 0) ? h + canvas.height/3 : canvas.height/3;
+  h = (position > 0) ? h + canvas.height/4 : canvas.height/4;
   ctx.fillText(text, lineOffset, h);
   if (line && line.timeMax) {
     pos.x0 = lineOffset;
@@ -308,14 +308,7 @@ function drawLine(canvas, ctx, position) {
   }
 }
 
-function drawLineDelta(canvas, ctx, currentTime, position) {
-  const pos = state.pos[position];
-  const line = pos.line;
-  if (!line || line.time < 0 || !line.timeMax || line.time > currentTime || line.timeMax < currentTime) {
-    return;
-  }
-
-  /* 
+/* 
   The getImageData() method returns an ImageData object that copies the pixel data for the specified rectangle on a canvas.
     Note: The ImageData object is not a picture, it specifies a part (rectangle) on the canvas, and holds information of every pixel inside that rectangle.
     For every pixel in an ImageData object there are four pieces of information, the RGBA values:
@@ -335,7 +328,14 @@ function drawLineDelta(canvas, ctx, currentTime, position) {
     green=imgData.data[1];
     blue=imgData.data[2];
     alpha=imgData.data[3];
-  */
+*/
+function drawLineDelta(canvas, ctx, currentTime, position) {
+  const pos = state.pos[position];
+  const line = pos.line;
+  if (!line || line.time < 0 || !line.timeMax || line.time > currentTime || line.timeMax < currentTime) {
+    return;
+  }
+
   const dTime = currentTime - state.media.currentTime;
   const dPixel = Math.round(dTime * pos.xPerSec);
   if (dPixel < 1 || dPixel > pos.xMax) {
