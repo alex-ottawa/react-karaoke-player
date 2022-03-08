@@ -1,0 +1,18 @@
+This folder contains one index.json which contains one or more playlist json files.
+
+Format of index.json:
+
+{"albums": [
+    {"id": "alexFavorite", "desc": "Alex's favorite songs"},
+    {"id": "helenFavorite", "desc": "Heln's favorite songs"},
+    {"id": "allSongs", "desc": "All songs"}
+  ]
+}
+
+Format of a playlist.json:
+
+{"list": [
+    {"id": "filename1", "desc": "My song"},
+    {"id": "filename2", "desc": "My second song"}
+  ]
+}
