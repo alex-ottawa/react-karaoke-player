@@ -1,6 +1,6 @@
 # react-karaoke-player
 Run your own karaoke from local mp3 and lyrics files.
-This project is tested on MS-Windows 7 and 10 platforms with node js of version 12.9.1 installed. 
+This project is tested on Windows 7 (x64, x32), Windows 10 (x64), Ubunto v20.04.x (amd64) and Debian v11.2.x (amd64) platforms with node js v12.9.1.
 
 # Steps to build and run the project from scratch:
 1. clone or donwload source code to a local folder.

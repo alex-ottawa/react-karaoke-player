@@ -23,3 +23,4 @@ npm-debug.log
 .project
 .tmp
 .log
+build.log
