@@ -13,13 +13,15 @@ export default class KOKApp extends Component {
       lrcSource: null, 
       audioSource: 'None',
       autoPlayNext: true,
-      autoRepeat: false
+      autoRepeat: false,
+      editMode: false
     };
     this.onAlbumSelectionCallback = this.onAlbumSelectionCallback.bind(this);
     this.onSongSelectionCallback = this.onSongSelectionCallback.bind(this);
     this.onPlayNextSongCallback = this.onPlayNextSongCallback.bind(this);
     this.onToogleAutoPlayNextCallback = this.onToogleAutoPlayNextCallback.bind(this);
     this.onToogleAutoRepeatCallback = this.onToogleAutoRepeatCallback.bind(this);
+    this.onToogleEditModeCallback = this.onToogleEditModeCallback.bind(this);
   }
 
   loadAlbums() {
@@ -108,10 +110,14 @@ export default class KOKApp extends Component {
       this.setState({autoPlayNext: false});
     }
   }
+  onToogleEditModeCallback () {
+    const editMode = this.state.editMode ? false : true;
+    this.setState({editMode});
+  }
 
   render() {
 		console.log('####App::render', this.state);
-    const {albums, currentAlbum, playList, currentSong, lrcSource, audioSource, autoPlayNext, autoRepeat} = this.state;
+    const {albums, currentAlbum, playList, currentSong, lrcSource, audioSource, autoPlayNext, autoRepeat, editMode} = this.state;
     return (
       <div>
         <KOKPlayer 
@@ -123,13 +129,15 @@ export default class KOKApp extends Component {
           audioSource={audioSource}
           autoPlayNext={autoPlayNext}
           autoRepeat={autoRepeat}
+          editMode={editMode}
           onSongSelectionCallback={this.onSongSelectionCallback}
           onAlbumSelectionCallback={this.onAlbumSelectionCallback}
           onPlayNextSongCallback={this.onPlayNextSongCallback}
           onToogleAutoPlayNextCallback={this.onToogleAutoPlayNextCallback}
           onToogleAutoRepeatCallback={this.onToogleAutoRepeatCallback}
+          onToogleEditModeCallback={this.onToogleEditModeCallback}
         />
       </div>
-    )
+    );
   }
 }

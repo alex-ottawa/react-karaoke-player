@@ -7,7 +7,13 @@ const cText = {
   autoPlayNextImg: '/img/auto-play-next.gif',
   noAutoPlayNextImg: '/img/no-auto-play-next.gif',
   autoRepeatImg: '/img/loop.gif',
-  noAutoRepeatImg: '/img/no-loop.gif'
+  noAutoRepeatImg: '/img/no-loop.gif',
+  editModeImg: '/img/edit-mode.gif',
+  noEditModeImg: '/img/no-edit-mode.gif',
+  /* editing support */
+  editNextLineImg: '/img/edit-next-line.gif',
+  editBeginLineImg: '/img/edit-begin-line.gif',
+  editEndLineImg: '/img/edit-end-line.gif'
 }
 
 // DOM object ids
@@ -18,6 +24,11 @@ const sDivIDs = {
   albums: "idAlbums",
   autoPlayNext: "idAutoPlayNext",
   autoRepeat: "idAutoRepeat",
+  editMode: "idEditMode",
+  /* editing support */
+  editNextLine: "idEditNextLine",
+  editBeginLine: "idEditBeginLine",
+  editEndLine: "idEditEndtLine"
 }
 
 const sAlbumsFile = 'index';
@@ -42,6 +53,10 @@ export default class KOKPlayer extends Component {
       this.onAudioPause = this.onAudioPause.bind(this);
       this.onToogleAutoPlayNext = this.onToogleAutoPlayNext.bind(this);
       this.onToogleAutoRepeat = this.onToogleAutoRepeat.bind(this);
+      this.onToogleEditMode = this.onToogleEditMode.bind(this);
+
+        /* editing support */
+      this.onEditBeginLine = this.onEditBeginLine.bind(this);
     }
 
   postLoadLRCFile(result) {
@@ -80,7 +95,36 @@ export default class KOKPlayer extends Component {
       }
     }
   }
+  doPlayNextSong () {
+    const {autoPlayNext} = this.props;
+    console.log("[doPlayNextSong]-1:", autoPlayNext);
+    if(!autoPlayNext) {
+      return;
+    }
 
+    try {
+      const el = document.getElementById(sDivIDs.playList);
+      console.log("[doPlayNextSong]-2:", el);
+      if(el && el.options) {
+        let nIndex = el.selectedIndex + 1;
+        if(nIndex >= el.options.length) {
+          nIndex = 1;
+        }
+        console.log("[doPlayNextSong]-3:", nIndex, el.options[nIndex]);
+        el.selectedIndex = nIndex;
+        el.value = el.options[nIndex].value;
+        this.doPlaySong(nIndex - 1);
+      } else {
+        console.log("[doPlayNextSong]-4 no el.options");
+      }
+    } catch (e) {
+      console.log("[doPlayNextSong]-5 exception", e);
+    };
+  }
+
+  /*****************************
+  event handling section 
+  *****************************/
   onSongSelectionChange () {
     const elPlayList = document.getElementById(sDivIDs.playList);
     console.log("[onSongSelectionChange:]", elPlayList);
@@ -131,33 +175,31 @@ export default class KOKPlayer extends Component {
     }
   }
 
-  playNextSong () {
-    const {autoPlayNext} = this.props;
-    console.log("[playNextSong]-1:", autoPlayNext);
-    if(!autoPlayNext) {
-      return;
-    }
+  onToogleEditMode () {
+    console.log("[KOKPlayer::onToogleEditMode] ");
+    const {onToogleEditModeCallback} = this.props;
 
-    try {
-      const el = document.getElementById(sDivIDs.playList);
-      console.log("[playNextSong]-2:", el);
-      if(el && el.options) {
-        let nIndex = el.selectedIndex + 1;
-        if(nIndex >= el.options.length) {
-          nIndex = 1;
-        }
-        console.log("[playNextSong]-3:", nIndex, el.options[nIndex]);
-        el.selectedIndex = nIndex;
-        el.value = el.options[nIndex].value;
-        this.doPlaySong(nIndex - 1);
-      } else {
-        console.log("[playNextSong]-4 no el.options");
-      }
-    } catch (e) {
-      console.log("[playNextSong]-5 exception", e);
-    };
+    if(onToogleEditModeCallback) {
+      onToogleEditModeCallback();
+    }
   }
 
+  /* editing support */
+  onEditBeginLine () {
+    console.log("[KOKPlayer::onEditBeginLine]");
+  }
+  onEditEndLine () {
+    console.log("[KOKPlayer::onEditEndLine]");
+  }
+  onEditNextLine () {
+    console.log("[KOKPlayer::onEditNextLine]");
+  }
+
+
+  /*****************************
+  audio event handling section 
+  *****************************/
+ 
   /* Audio play sequences (normal):
       loading => onAudioTimeUpdate => onCanPlay => onPlay => onPlaying => onTimeUpdate(n) => onPause => onPlay => onPlaying => onTimeUpdate(n)
   */
@@ -208,7 +250,7 @@ export default class KOKPlayer extends Component {
     if(audio.ended) {
       console.log("[onAudioPause ended:]");
       onEndedCallback(audio); // notify lyrics
-      this.playNextSong();
+      this.doPlayNextSong();
       return;
     }
     const readyState = audio ? audio.readyState : -1;
@@ -220,6 +262,10 @@ export default class KOKPlayer extends Component {
     const {audio} = this.state;
     onCurrentTimeChange(audio.currentTime);
   }
+
+  /*****************************
+  rendering section 
+  *****************************/
 
   renderAlbums () {
     const {albums} = this.props;
@@ -273,6 +319,17 @@ export default class KOKPlayer extends Component {
     );
   }
 
+  renderEditModeButton () {
+    const {editMode} = this.props;
+    const imgSource =  editMode ? cText.editModeImg : cText.noEditModeImg;
+    return (
+      <img
+      id={sDivIDs.editMode} 
+      onClick={this.onToogleEditMode}
+      src={imgSource} />
+    );
+  }
+
   renderPlayList () {
     const {playList} = this.props;
  //   console.log("[KOKPlayer::renderPlayList:]", this.props);
@@ -304,6 +361,55 @@ export default class KOKPlayer extends Component {
     );
   }
 
+  /* editing support */
+  renderEditBeginLine () {
+    return (
+      <img
+      id={sDivIDs.editBeginLine} 
+      onClick={this.onEditBeginLine}
+      src={cText.editBeginLineImg} />
+    );
+  }
+
+  renderEditEndLine () {
+    return (
+      <img
+      id={sDivIDs.editEndLine} 
+      onClick={this.onEditEndLine}
+      src={cText.editEndLineImg} />
+    );
+  }
+
+  renderEditNextine () {
+    return (
+      <img
+      id={sDivIDs.editNextLine} 
+      onClick={this.onEditNextLine}
+      src={cText.editNextLineImg} />
+    );
+  }
+
+  // placeholder, to be overriden by derived class
+  renderEditControls () {
+    const {editMode} = this.props;
+    if (editMode) {
+      return (<div id="id-kok-edit-control-area" className="kok-edit-control-area">
+                <div id='id-kok-buttun-edit-begin-line' className='kok-buttun'>
+                  {this.renderEditBeginLine()}
+                </div>
+                <div id='id-kok-buttun-edit-end-line' className='kok-buttun'>
+                  {this.renderEditEndLine()}
+                </div>
+                <div id='id-kok-buttun-edit-next-line' className='kok-buttun'>
+                  {this.renderEditNextine()}
+                </div>
+              </div>
+      ); 
+    } else {
+      return (<div />);      
+    }
+  }
+
   /*
   Note: the width and height set for canvas do not have unit, i.e. px.
   It's porpose is to define font aspect! Fonts will be screwed if these values are set as
@@ -331,18 +437,22 @@ export default class KOKPlayer extends Component {
                   src={audioSource} 
                   id={sDivIDs.audio} />
               </div>
-              <div id='id-kok-buttun-next' className='kok-buttun'>
-                {this.renderAutoPlayNextButton()}
-              </div>
-              <div id='id-kok-buttun-loop' className='kok-buttun'>
-              {this.renderAutoRepeatButton()}
-              </div>
               <div id='id-kok-drop-down-list-albums' className='kok-drop-down-list'>
                 {this.renderAlbums()}
               </div>
               <div id='id-kok-drop-down-list-playlist' className='kok-drop-down-list'>
                 {this.renderPlayList()}
               </div>
+              <div id='id-kok-buttun-next' className='kok-buttun'>
+                {this.renderAutoPlayNextButton()}
+              </div>
+              <div id='id-kok-buttun-loop' className='kok-buttun'>
+              {this.renderAutoRepeatButton()}
+              </div>
+              <div id='id-kok-buttun-edit-mode' className='kok-buttun'>
+              {this.renderEditModeButton()}
+              </div>
+              {this.renderEditControls()}
             </div>
           </div>
         );

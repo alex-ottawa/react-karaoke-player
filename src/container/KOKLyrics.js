@@ -82,7 +82,8 @@ function isStartLine (line) {
 function initLyrics() {
   console.log('###initLyrics begin', state);
   if (!state.lines || state.lines.length === 0) {
-    console.log('###initLyrics no lines');
+    console.log('###initLyrics no lines, create defaults');
+    createDefaultLrc();
     return;
   }
   state.media = {lyrics: {}};
@@ -430,4 +431,167 @@ function onCurrentTimeChange (currentTime) {
   redrawLines(currentTime);
 }
 
-export { loadLRCFile, onReadyCallback, onEndedCallback, onPayPauseCallback, onCurrentTimeChange }
+/* ******************************************
+ editing mode support 
+********************************************/
+
+function exportLyrics() {
+  const strings = [];
+  strings.push('[ti:' + state.title + ']');
+  strings.push('[ar:' + state.artist + ']');
+  strings.push('[al:' + state.album + ']');
+  strings.push('[offset: 0]');
+  let line = state.lines[0];
+  while (line) {
+    if (!isStartLine(line)) {
+      const str = line.time > 0 ? '[' + convertToTimeString(line.time) + ']' + line.text : line.text;
+      strings.push(str);
+      if ((line.next && line.timeMax && line.timeMax < line.next.time) || (!line.next && line.timeMax)) {
+        const str2 = '[' + convertToTimeString(line.timeMax) + ']';
+        strings.push(str2);
+      }
+    } else if (line.last) { // music line
+      const str = '[' + convertToTimeString(line.time) + ']。。。';
+      strings.push(str);
+    }
+    line = line.next;
+  }
+  return strings.toString().replace(/\,/g, '\r\n');
+}
+
+function 	createDefaultLrc() {
+  state.lines = [];
+  state.title = 'No title';
+  state.artist = 'No artist';
+  state.album = 'No album';
+  state.lines.push({time: -1, text: 'No lyrics found'});
+  state.lines.push({time: -1, text: 'You can switch to editor mode to create lyrics'});
+  // setup links
+  state.lines[0].next = state.lines[1];
+  state.lines[1].last = state.lines[0];
+}
+
+function redrawLinesEditorDelta(canvas, ctx, pos, currentTime) {
+  const dTime = currentTime - state.media.currentTime;
+  const dPixel = Math.round(dTime * pos.xPerSec);
+  if (dPixel < 1 || dPixel > pos.xMax) {
+    return;
+  }
+  let imgData = null;
+  try {
+    imgData = ctx.getImageData(pos.x0, 0, dPixel, 100);
+  } catch (err) {
+    console.log('redrawLinesEditorDelta--exception catched:', state.media.currentTime, pos.x0, dPixel, err);
+    return;
+  }
+  if (!imgData || !imgData.data || !imgData.data.length) {
+    return;
+  }
+  for (let i = 0; i < imgData.data.length; i += 4) {
+    if (imgData.data[i] || imgData.data[i + 1] || imgData.data[i + 2] || imgData.data[i + 3]) {
+      imgData.data[i] = 0;
+      imgData.data[i+1] = 0
+      imgData.data[i+2] = 255;
+      imgData.data[i+3] = 255;
+    }
+  }
+  ctx.putImageData(imgData, pos.x0, 0);
+  pos.x0 += dPixel;
+  state.media.currentTime = currentTime;
+}
+
+function redrawLinesEditor(canvas, ctx, currentTime, forceRedraw) {
+  const pos = state.pos[0];
+  if (!forceRedraw && pos.xMax) {
+    redrawLinesEditorDelta(canvas, ctx, pos, currentTime);
+  } else {
+    // clear the whole area
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // draw current line
+    const currentLine = pos.line;
+    let text = currentLine.text;
+    if (!currentLine.timeMax) {
+      text = text + '***';
+    }
+    ctx.font = '72px Arial';
+    ctx.fillStyle = "black";
+    ctx.strokeText(text, 0, 80);
+    if (currentLine.timeMax) {
+      pos.x0 = 0;
+      pos.xMax = ctx.measureText(text).width;
+      pos.xPerSec = pos.xMax / (currentLine.timeMax - currentLine.time);
+    }
+
+    // draw next line
+    text = (currentLine && currentLine.next) ? currentLine.next.text : '';
+    if (currentLine.next && currentLine.next.time && currentLine.next.time < 0) {
+      text = '***' + text;
+    }
+    if (currentLine.next && !currentLine.next.timeMax) {
+      text = text + '***';
+    }
+    ctx.font = "48px Arial";
+    ctx.fillStyle = "black";
+    ctx.fillText(text, 0, 160);
+  }
+  state.media.currentTime = currentTime;
+}
+
+function onGotoLastLine() {
+  let current = getCurrentLyricsLine();
+  if (current && current.last && !state.pendingSeekTo && state.mediaControl && state.mediaControl.seekTo) {
+    state.pendingSeekTo = true;
+    current = setCurrentLyricsLine(current.last);
+    if (!current || current.time === undefined || current.time === null) {
+      console.log('onGotoLastLine() error:', current);
+      return;
+    }
+    redrawLines(current.time, true);
+    state.mediaControl.seekTo(current.time);
+  } 
+}
+function onGotoNextLine() {
+  let current = getCurrentLyricsLine();
+  if (current && current.next && !state.pendingSeekTo && state.mediaControl && state.mediaControl.seekTo) {
+    state.pendingSeekTo = true;
+    current = setCurrentLyricsLine(current.next);
+    if (!current || current.time === undefined || current.time === null) {
+      console.log('onGotoNextLine() error:', current);
+      return;
+    }
+    redrawLines(current.time, true);
+    state.mediaControl.seekTo(current.time);
+  }
+}
+function onResetCurrentStartTime() {
+  const current = getCurrentLyricsLine();
+  if (current && current.next) {
+    current.time = state.media.currentTime;
+    redrawLines(current.time, true);
+    state.mediaControl.seekTo(current.time);
+  }
+}
+function onResetCurrentEndTime() {
+  const current = getCurrentLyricsLine();
+  if (current) {
+    current.timeMax = state.media.currentTime;
+    if (current.next) {
+      current.next.time = state.media.currentTime;
+      onGotoNextLine();
+    } else {
+      state.mediaControl.seekTo(current.time);
+    }
+  }
+}
+
+function onHideExport() {
+  state.outLRCText = '';
+}
+
+function onEditTextChange(value) {
+  state.outLRCText = value;
+}
+
+
+export { loadLRCFile, onReadyCallback, onEndedCallback, onPayPauseCallback, onCurrentTimeChange, exportLyrics }
