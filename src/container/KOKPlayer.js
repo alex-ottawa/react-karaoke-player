@@ -27,7 +27,7 @@ const cText = {
   editModeImg: '/img/edit-mode.gif',
   noEditModeImg: '/img/no-edit-mode.gif',
   /* editing support */
-  editNextLineImg: '/img/edit-next-line.gif',
+  editExportImg: '/img/edit-export.gif',
   editBeginLineImg: '/img/edit-begin-line.gif',
   editEndLineImg: '/img/edit-end-line.gif'
 }
@@ -42,7 +42,7 @@ const sDivIDs = {
   autoRepeat: "idAutoRepeat",
   editMode: "idEditMode",
   /* editing support */
-  editNextLine: "idEditNextLine",
+  editExport: "idEditExport",
   editBeginLine: "idEditBeginLine",
   editEndLine: "idEditEndtLine"
 }
@@ -75,7 +75,7 @@ export default class KOKPlayer extends Component {
         /* editing support */
       this.onEditBeginLine = this.onEditBeginLine.bind(this);
       this.onEditEndLine = this.onEditEndLine.bind(this);
-      this.onEditNextLine = this.onEditNextLine.bind(this);
+      this.onExport = this.onExport.bind(this);
     }
 
   postLoadLRCFile(result) {
@@ -200,7 +200,7 @@ export default class KOKPlayer extends Component {
 
     if(onToogleEditModeCallback) {
       const {audio} = this.state;
-      audio.playbackRate = editMode ? 1 : 0.5;
+      audio.playbackRate = editMode ? 1 : 0.75;
       onToogleEditModeCallback();
     }
   }
@@ -214,10 +214,9 @@ export default class KOKPlayer extends Component {
     console.log("[KOKPlayer::onEditEndLine]");
     onResetCurrentEndTime();
   }
-  onEditNextLine () {
-    const {audio} = this.state;
-    console.log("[KOKPlayer::onEditNextLine]", audio);
-    onGotoNextLine(audio);
+  onExport () {
+    const str = exportLyrics();
+    console.log("[KOKPlayer::onExport]:", str);
   }
 
 
@@ -416,12 +415,12 @@ export default class KOKPlayer extends Component {
     );
   }
 
-  renderEditNextine () {
+  renderExport () {
     return (
       <img
-      id={sDivIDs.editNextLine} 
-      onClick={this.onEditNextLine}
-      src={cText.editNextLineImg} />
+      id={sDivIDs.editExport} 
+      onClick={this.onExport}
+      src={cText.editExportImg} />
     );
   }
 
@@ -437,7 +436,7 @@ export default class KOKPlayer extends Component {
                   {this.renderEditEndLine()}
                 </div>
                 <div id='id-kok-buttun-edit-next-line' className='kok-buttun'>
-                  {this.renderEditNextine()}
+                  {this.renderExport()}
                 </div>
               </div>
       ); 

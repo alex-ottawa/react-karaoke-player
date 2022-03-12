@@ -1,5 +1,6 @@
 import React from 'react';
 import axios from 'axios';
+import {convertToTimeString} from "./KOKUtils";
 
 // constant strings
 const cValue = {
@@ -294,11 +295,27 @@ function redrawCountDown(canvas, ctx, currentTime) {
   drawCountDownNumber(); // draw number 5
 }
 
+function getLineText(line, editMode) {
+  let text = line ? line.text : '';
+  if(!editMode || !text || text.startsWith('。。。')) {
+    return text;
+  }
+  if (line.time <= 0) {
+    text = "***" + text;
+  } else if (line.time == line.last.timeMax) {
+    text = "*" + text;
+  }
+  if (!line.timeMax) {
+    text = text + "***";
+  }
+  return text;
+}
+
 // position can be 0 or 1
-function drawLine(canvas, ctx, position) {
+function drawLine(canvas, ctx, position, editMode) {
   const pos = state.pos[position];
   const line = pos.line;
-  const text = line ? line.text : '';
+  const text = getLineText(line, editMode);
   let h = canvas.height/2;
   ctx.clearRect(0, position * h, canvas.width, h);
   ctx.fillStyle = cValue.fillStyleText;
@@ -367,7 +384,7 @@ function drawLineDelta(canvas, ctx, currentTime, position) {
   pos.x0 += dPixel;
 }
 
-function redrawLines(currentTime, forceRedraw) {
+function redrawLines(currentTime, forceRedraw, editMode) {
   if (!state.lines || state.lines.length === 0) {
     return;
   }
@@ -384,7 +401,7 @@ function redrawLines(currentTime, forceRedraw) {
   state.pos.forEach((p, position) => {
     if (p) {
       if (!p.xMax || forceRedraw) {
-        drawLine(canvas, ctx, position);
+        drawLine(canvas, ctx, position, editMode);
       } else if (p.line === currentLine) {
         drawLineDelta(canvas, ctx, currentTime, position);
       }
@@ -578,7 +595,7 @@ function onResetCurrentStartTime() {
       current = current.next;
     }
     current.time = currentTime;
-    redrawLines(current, true);
+    redrawLines(current, true, true);
     console.log('[KOKLyrics:onResetCurrentStartTime] 3--', current);
   }
 }

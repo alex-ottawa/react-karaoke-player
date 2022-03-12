@@ -113,6 +113,11 @@ export default class KOKApp extends Component {
   onToogleEditModeCallback () {
     const editMode = this.state.editMode ? false : true;
     this.setState({editMode});
+    if (editMode) {
+      // disable auto next and auto repeat
+      this.setState({autoPlayNext: false});
+      this.setState({autoRepeat: false});
+    }
   }
 
   render() {
