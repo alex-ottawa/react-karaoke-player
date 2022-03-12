@@ -620,15 +620,15 @@ function onResetCurrentEndTime() {
 
 function onInsertDotLine() {
   let current = getCurrentLyricsLine();
-  console.log('[KOKLyrics:onInsertDotLine]', current.next);
+//  console.log('[KOKLyrics:onInsertDotLine]', current.next);
   if (!current || current.time > current.timeMax || isDotLine(current.next)) {
     console.log('[KOKLyrics:onInsertDotLine: cannot insert at current line]', current);
-    return;
+    return false;
   }
-  const time = current.timeMax - 0.1;
+  const time = current.timeMax - 0.05;
+  current.timeMax = current.timeMax - 0.1;
   current.newDotLine =  {time, text: '。。。'};
-  console.log('[KOKLyrics:onInsertDotLine]', current);
-  alert("New dot line inserted! Please run export to check results.");
+  return true;
 }
 
 export { 

@@ -217,7 +217,10 @@ export default class KOKPlayer extends Component {
   }
   onEditInsertDotLine () {
     console.log("[KOKPlayer::onEditInsertDotLine]");
-    onInsertDotLine();
+    if(onInsertDotLine()) {
+      this.onExport ();
+      console.log('[KOKPlayer::onEditInsertDotLine] -- inserted! See lyrics text field for details.');
+    }
   }
 
   onExport () {
