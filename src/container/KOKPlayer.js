@@ -1,7 +1,23 @@
 import React, { Component } from 'react';
 // import styles from "../styles/KOKPlayer.css";
-import { loadLRCFile, onReadyCallback, onEndedCallback, onPayPauseCallback, onCurrentTimeChange } from "./KOKLyrics";
-import {booleanToInt, intToBoolean, makeResourcePath} from "./KOKUtils";
+import { 
+  loadLRCFile, 
+  onReadyCallback, 
+  onEndedCallback, 
+  onPayPauseCallback, 
+  onCurrentTimeChange, 
+  exportLyrics, 
+  onGotoLastLine,
+  onGotoNextLine,
+  onResetCurrentStartTime,
+  onResetCurrentEndTime,
+  onHideExport,
+  onEditTextChange
+} from "./KOKLyrics";
+import {
+  booleanToInt, 
+  intToBoolean, 
+  makeResourcePath} from "./KOKUtils";
 
 const cText = {
   autoPlayNextImg: '/img/auto-play-next.gif',
@@ -57,6 +73,8 @@ export default class KOKPlayer extends Component {
 
         /* editing support */
       this.onEditBeginLine = this.onEditBeginLine.bind(this);
+      this.onEditEndLine = this.onEditEndLine.bind(this);
+      this.onEditNextLine = this.onEditNextLine.bind(this);
     }
 
   postLoadLRCFile(result) {
@@ -64,7 +82,7 @@ export default class KOKPlayer extends Component {
   }
 
 	shouldComponentUpdate(nextProps) {
-    console.log("[KOKPlayer::shouldComponentUpdate(nextProps)]", nextProps, this.state);
+//    console.log("[KOKPlayer::shouldComponentUpdate(nextProps)]", nextProps, this.state);
     if (nextProps == this.props) {
         console.log("[KOKPlayer::shouldComponentUpdate] no change");
         return false;
@@ -82,8 +100,8 @@ export default class KOKPlayer extends Component {
     const {audio} = this.state;
     if(!audio) {
       this.state.audio = document.getElementById(sDivIDs.audio);
+      console.log("[KOKPlayer::componentDidMount]", audio);
     }
-	  console.log("[KOKPlayer::componentDidMount]", audio);
   }
 
   doPlaySong(nIndex) {
@@ -186,13 +204,19 @@ export default class KOKPlayer extends Component {
 
   /* editing support */
   onEditBeginLine () {
-    console.log("[KOKPlayer::onEditBeginLine]");
+    const {audio} = this.state;
+    console.log("[KOKPlayer::onEditBeginLine]", audio);
+    onResetCurrentStartTime(audio);
   }
   onEditEndLine () {
-    console.log("[KOKPlayer::onEditEndLine]");
+    const {audio} = this.state;
+    console.log("[KOKPlayer::onEditEndLine]", audio);
+    onResetCurrentEndTime(audio);
   }
   onEditNextLine () {
-    console.log("[KOKPlayer::onEditNextLine]");
+    const {audio} = this.state;
+    console.log("[KOKPlayer::onEditNextLine]", audio);
+    onGotoNextLine(audio);
   }
 
 
@@ -243,7 +267,7 @@ export default class KOKPlayer extends Component {
     console.log("[KOKPlayer::onAudioPlaying:]", event);
     const {audio} = this.state;
     const readyState = audio ? audio.readyState : -1;
-    console.log("[onAudioPlaying:]", readyState, audio.currentTime, audio.duration);
+//    console.log("[onAudioPlaying:]", readyState, audio.currentTime, audio.duration);
   }
   onAudioPause (event) {
     const {audio} = this.state;
@@ -260,7 +284,10 @@ export default class KOKPlayer extends Component {
 
   onAudioTimeUpdate (event) {
     const {audio} = this.state;
-    onCurrentTimeChange(audio.currentTime);
+//    console.log("[onAudioTimeUpdate:]", audio);
+    if(audio) {
+      onCurrentTimeChange(audio.currentTime);
+    }
   }
 
   /*****************************

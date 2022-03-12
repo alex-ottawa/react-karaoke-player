@@ -63,7 +63,8 @@ function loadLRCFile (lrcFile, divLyricsArea, callback) {
         console.log('[loadLRCFile]--return 1');
         return;
       }, function(error) {
-        console.log('[loadLRCFile]--errror', error);
+//        console.log('[loadLRCFile]--errror', error);
+        createDefaultLrc();
         callback(error);
     });
   } finally {
@@ -183,6 +184,7 @@ function parseLines(data) {
   state.lines = [];
   const strings = data ? data.split('\n') : null;
   if (!strings || !strings.length) {
+    createDefaultLrc();
     return;
   }
   let lastLine = {time: 0, text: '。。。'};
@@ -391,33 +393,32 @@ function redrawLines(currentTime, forceRedraw) {
   state.media.currentTime = currentTime;
 }
 
-function onReadyCallback(media) {
-  console.log('###onReadyCallback', media);
-  state.duration = media.duration,
-  state.mediaControl = media;
+function onReadyCallback(audio) {
+  console.log('###onReadyCallback', audio);
+  state.duration = audio.duration,
   state.media.playing = true;
-  state.media.currentTime = media.currentTime;
-  state.media.duration = media.duration;
+  state.media.currentTime = audio.currentTime;
+  state.media.duration = audio.duration;
   if (state.pendingSeekTo) {
     state.pendingSeekTo = undefined;
-    onCurrentTimeChange(media);
+    onCurrentTimeChange(audio);
     return;
   }
   initLyrics();
 }
 
-function onEndedCallback(media) {
-	console.log('###onEndedCallback', media);
+function onEndedCallback(audio) {
+	console.log('###onEndedCallback', audio);
   state.media.playing = false;
-  state.media.currentTime = media.currentTime;
-  state.media.duration = media.duration;
+  state.media.currentTime = audio.currentTime;
+  state.media.duration = audio.duration;
 }
 
-function onPayPauseCallback(media) {
-	console.log('###onPayPauseCallback', media, state);
+function onPayPauseCallback(audio) {
+	console.log('###onPayPauseCallback', audio, state);
   state.media.playing = !state.media.playing;
-  state.media.currentTime = media.currentTime;
-  state.media.duration = media.duration;
+  state.media.currentTime = audio.currentTime;
+  state.media.duration = audio.duration;
 }
 
 function onCurrentTimeChange (currentTime) {
@@ -538,9 +539,9 @@ function redrawLinesEditor(canvas, ctx, currentTime, forceRedraw) {
   state.media.currentTime = currentTime;
 }
 
-function onGotoLastLine() {
+function onGotoLastLine(audio) {
   let current = getCurrentLyricsLine();
-  if (current && current.last && !state.pendingSeekTo && state.mediaControl && state.mediaControl.seekTo) {
+  if (current && current.last && !state.pendingSeekTo && audio && audio.seekTo) {
     state.pendingSeekTo = true;
     current = setCurrentLyricsLine(current.last);
     if (!current || current.time === undefined || current.time === null) {
@@ -548,12 +549,12 @@ function onGotoLastLine() {
       return;
     }
     redrawLines(current.time, true);
-    state.mediaControl.seekTo(current.time);
+    audio.seekTo(current.time);
   } 
 }
-function onGotoNextLine() {
+function onGotoNextLine(audio) {
   let current = getCurrentLyricsLine();
-  if (current && current.next && !state.pendingSeekTo && state.mediaControl && state.mediaControl.seekTo) {
+  if (current && current.next && !state.pendingSeekTo && audio && audio.seekTo) {
     state.pendingSeekTo = true;
     current = setCurrentLyricsLine(current.next);
     if (!current || current.time === undefined || current.time === null) {
@@ -561,18 +562,18 @@ function onGotoNextLine() {
       return;
     }
     redrawLines(current.time, true);
-    state.mediaControl.seekTo(current.time);
+    audio.seekTo(current.time);
   }
 }
-function onResetCurrentStartTime() {
+function onResetCurrentStartTime(audio) {
   const current = getCurrentLyricsLine();
-  if (current && current.next) {
+  if (current && current.next && audio && audio.seekTo) {
     current.time = state.media.currentTime;
     redrawLines(current.time, true);
-    state.mediaControl.seekTo(current.time);
+    audio.seekTo(current.time);
   }
 }
-function onResetCurrentEndTime() {
+function onResetCurrentEndTime(audio) {
   const current = getCurrentLyricsLine();
   if (current) {
     current.timeMax = state.media.currentTime;
@@ -580,7 +581,7 @@ function onResetCurrentEndTime() {
       current.next.time = state.media.currentTime;
       onGotoNextLine();
     } else {
-      state.mediaControl.seekTo(current.time);
+      audio.seekTo(current.time);
     }
   }
 }
@@ -594,4 +595,17 @@ function onEditTextChange(value) {
 }
 
 
-export { loadLRCFile, onReadyCallback, onEndedCallback, onPayPauseCallback, onCurrentTimeChange, exportLyrics }
+export { 
+  loadLRCFile, 
+  onReadyCallback, 
+  onEndedCallback, 
+  onPayPauseCallback, 
+  onCurrentTimeChange, 
+  exportLyrics, 
+  onGotoLastLine,
+  onGotoNextLine,
+  onResetCurrentStartTime,
+  onResetCurrentEndTime,
+  onHideExport,
+  onEditTextChange
+}
