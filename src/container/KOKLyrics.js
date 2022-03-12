@@ -565,24 +565,35 @@ function onGotoNextLine(audio) {
     audio.seekTo(current.time);
   }
 }
-function onResetCurrentStartTime(audio) {
-  const current = getCurrentLyricsLine();
-  if (current && current.next && audio && audio.seekTo) {
-    current.time = state.media.currentTime;
-    redrawLines(current.time, true);
-    audio.seekTo(current.time);
+function onResetCurrentStartTime() {
+  let current = getCurrentLyricsLine();
+  const {currentTime} = state.media; 
+  console.log('[KOKLyrics:onResetCurrentStartTime] 1--', current, currentTime, state.lines);
+  if (current && current.next) {
+    if (current.text == "。。。") {
+      console.log('[KOKLyrics:onResetCurrentStartTime] 2-- dot dot line, move on to next line');
+      current.time = 0;
+      current.timeMax = currentTime;
+      setCurrentLyricsLine(current.next);
+      current = current.next;
+    }
+    current.time = currentTime;
+    redrawLines(current, true);
+    console.log('[KOKLyrics:onResetCurrentStartTime] 3--', current);
   }
 }
-function onResetCurrentEndTime(audio) {
-  const current = getCurrentLyricsLine();
+function onResetCurrentEndTime() {
+  let current = getCurrentLyricsLine();
   if (current) {
-    current.timeMax = state.media.currentTime;
+    const {currentTime} = state.media; 
+    current.timeMax = currentTime;
     if (current.next) {
-      current.next.time = state.media.currentTime;
-      onGotoNextLine();
-    } else {
-      audio.seekTo(current.time);
+      setCurrentLyricsLine(current.next);
+      current = current.next;
+      current.time = currentTime;
     }
+    redrawLines(current, true);
+    console.log('[KOKLyrics:onResetCurrentEndTime]', current);
   }
 }
 
