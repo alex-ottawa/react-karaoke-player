@@ -74,7 +74,7 @@ function loadLRCFile (lrcFile, divLyricsArea, callback) {
   console.log('[loadLRCFile]--return 3');
 }
   
-function isStartLine (line) {
+function isDotLine (line) {
   if (line && line.text) {
     return line.text.startsWith('。。。');
   }
@@ -132,7 +132,7 @@ function setCurrentLyricsLine(line) {
     state.pos = [{}, {}];
   }
   // current line is ...
-  if (isStartLine(line)) {
+  if (isDotLine(line)) {
     state.countDown = { line };
     state.pos[0] = {line: line};
     state.pos[1] = {line: line.next};
@@ -297,7 +297,7 @@ function redrawCountDown(canvas, ctx, currentTime) {
 
 function getLineText(line, editMode) {
   let text = line ? line.text : '';
-  if(!editMode || !text || text.startsWith('。。。')) {
+  if(!editMode || !text || isDotLine(line)) {
     return text;
   }
   if (line.time <= 0) {
@@ -461,7 +461,7 @@ function exportLyrics() {
   strings.push('[offset: 0]');
   let line = state.lines[0];
   while (line) {
-    if (!isStartLine(line)) {
+    if (!isDotLine(line)) {
       const str = line.time > 0 ? '[' + convertToTimeString(line.time) + ']' + line.text : line.text;
       strings.push(str);
       if ((line.next && line.timeMax && line.timeMax < line.next.time) || (!line.next && line.timeMax)) {
@@ -471,6 +471,10 @@ function exportLyrics() {
     } else if (line.last) { // music line
       const str = '[' + convertToTimeString(line.time) + ']。。。';
       strings.push(str);
+    }
+    if(line.newDotLine) {
+      const str2 = '[' + convertToTimeString(line.newDotLine.time) + ']。。。';
+      strings.push(str2);
     }
     line = line.next;
   }
@@ -614,14 +618,18 @@ function onResetCurrentEndTime() {
   }
 }
 
-function onHideExport() {
-  state.outLRCText = '';
+function onInsertDotLine() {
+  let current = getCurrentLyricsLine();
+  console.log('[KOKLyrics:onInsertDotLine]', current.next);
+  if (!current || current.time > current.timeMax || isDotLine(current.next)) {
+    console.log('[KOKLyrics:onInsertDotLine: cannot insert at current line]', current);
+    return;
+  }
+  const time = current.timeMax - 0.1;
+  current.newDotLine =  {time, text: '。。。'};
+  console.log('[KOKLyrics:onInsertDotLine]', current);
+  alert("New dot line inserted! Please run export to check results.");
 }
-
-function onEditTextChange(value) {
-  state.outLRCText = value;
-}
-
 
 export { 
   loadLRCFile, 
@@ -630,10 +638,7 @@ export {
   onPayPauseCallback, 
   onCurrentTimeChange, 
   exportLyrics, 
-  onGotoLastLine,
-  onGotoNextLine,
   onResetCurrentStartTime,
   onResetCurrentEndTime,
-  onHideExport,
-  onEditTextChange
+  onInsertDotLine
 }

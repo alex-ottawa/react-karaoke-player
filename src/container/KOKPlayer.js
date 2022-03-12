@@ -7,12 +7,9 @@ import {
   onPayPauseCallback, 
   onCurrentTimeChange, 
   exportLyrics, 
-  onGotoLastLine,
-  onGotoNextLine,
   onResetCurrentStartTime,
   onResetCurrentEndTime,
-  onHideExport,
-  onEditTextChange
+  onInsertDotLine
 } from "./KOKLyrics";
 import {
   booleanToInt, 
@@ -29,7 +26,8 @@ const cText = {
   /* editing support */
   editExportImg: '/img/edit-export.gif',
   editBeginLineImg: '/img/edit-begin-line.gif',
-  editEndLineImg: '/img/edit-end-line.gif'
+  editEndLineImg: '/img/edit-end-line.gif',
+  editInsertDotLineImg: '/img/edit-insert-dot-line.gif'
 }
 
 // DOM object ids
@@ -44,7 +42,9 @@ const sDivIDs = {
   /* editing support */
   editExport: "idEditExport",
   editBeginLine: "idEditBeginLine",
-  editEndLine: "idEditEndtLine"
+  editEndLine: "idEditEndLine",
+  editInsertDotLine: "idEditInsertDotLine",
+  editExportLRC: "idEditExportLRC"
 }
 
 const sAlbumsFile = 'index';
@@ -75,6 +75,7 @@ export default class KOKPlayer extends Component {
         /* editing support */
       this.onEditBeginLine = this.onEditBeginLine.bind(this);
       this.onEditEndLine = this.onEditEndLine.bind(this);
+      this.onEditInsertDotLine = this.onEditInsertDotLine.bind(this);
       this.onExport = this.onExport.bind(this);
     }
 
@@ -214,9 +215,19 @@ export default class KOKPlayer extends Component {
     console.log("[KOKPlayer::onEditEndLine]");
     onResetCurrentEndTime();
   }
+  onEditInsertDotLine () {
+    console.log("[KOKPlayer::onEditInsertDotLine]");
+    onInsertDotLine();
+  }
+
   onExport () {
     const str = exportLyrics();
-    console.log("[KOKPlayer::onExport]:", str);
+    const textArea = document.getElementById(sDivIDs.editExportLRC);
+    if (textArea) {
+      textArea.value = str;
+    } else {
+      alert(str);
+    }
   }
 
 
@@ -415,7 +426,16 @@ export default class KOKPlayer extends Component {
     );
   }
 
-  renderExport () {
+  renderEditInsertDotLine () {
+    return (
+      <img
+      id={sDivIDs.editInsertDotLine} 
+      onClick={this.onEditInsertDotLine}
+      src={cText.editInsertDotLineImg} />
+    );
+  }
+
+  renderEditExport () {
     return (
       <img
       id={sDivIDs.editExport} 
@@ -427,6 +447,7 @@ export default class KOKPlayer extends Component {
   // placeholder, to be overriden by derived class
   renderEditControls () {
     const {editMode} = this.props;
+
     if (editMode) {
       return (<div id="id-kok-edit-control-area" className="kok-edit-control-area">
                 <div id='id-kok-buttun-edit-begin-line' className='kok-buttun'>
@@ -435,8 +456,11 @@ export default class KOKPlayer extends Component {
                 <div id='id-kok-buttun-edit-end-line' className='kok-buttun'>
                   {this.renderEditEndLine()}
                 </div>
+                <div id='id-kok-buttun-edit-insert-dot-line' className='kok-buttun'>
+                  {this.renderEditInsertDotLine()}
+                </div>
                 <div id='id-kok-buttun-edit-next-line' className='kok-buttun'>
-                  {this.renderExport()}
+                  {this.renderEditExport()}
                 </div>
               </div>
       ); 
@@ -444,6 +468,18 @@ export default class KOKPlayer extends Component {
       return (<div />);      
     }
   }
+  renderExportLRCTextArea () {
+    const {editMode} = this.props;
+    if(editMode) {
+      return (
+        <div>
+          <textarea id={sDivIDs.editExportLRC} />
+        </div>
+      )
+    } else {
+      return (<div />);     
+    }
+  } 
 
   /*
   Note: the width and height set for canvas do not have unit, i.e. px.
@@ -490,6 +526,7 @@ export default class KOKPlayer extends Component {
               </div>
               {this.renderEditControls()}
             </div>
+            {this.renderExportLRCTextArea()}
           </div>
         );
   }
