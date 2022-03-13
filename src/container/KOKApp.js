@@ -7,9 +7,9 @@ export default class KOKApp extends Component {
     super(props);
     this.state = {
       albums: null,
-      currentAlbum: null,
+      currentAlbumIndex: null,
       playList: null,
-      currentSong: 0,
+      currentSongIndex: 0,
       lrcSource: null, 
       audioSource: 'None',
       autoPlayNext: true,
@@ -53,8 +53,10 @@ export default class KOKApp extends Component {
     }
   }
 
-  onAlbumSelectionCallback(album) {
-    console.log('####App::onAlbumSelectionCallback:', album);
+  onAlbumSelectionCallback(nIndex) {
+    console.log('####App::onAlbumSelectionCallback:', nIndex);
+    const {albums} = this.state;
+    const album = albums[nIndex].id;
     const self = this;
     const url = '/audio/' + album + '.json';
     console.log('[####App::onAlbumSelectionCallback]--req url', url);
@@ -62,11 +64,12 @@ export default class KOKApp extends Component {
       this.serverRequest = axios.get(url)
           .then(function(result) {
             console.log('[####App::onAlbumSelectionCallback]--got result.data', result.data);
-            self.setState({currentAlbum: album});
             const playList = result.data.list;
             console.log('[####App::onAlbumSelectionCallback]--got playList', playList);
+            self.setState({currentAlbumIndex: nIndex});
             self.setState({playList});
-          }, function(error) {
+            self.onSongSelectionCallback(0);
+            }, function(error) {
               console.log('[####App::onAlbumSelectionCallback]--errror', error);
           });
     } finally {
@@ -75,25 +78,27 @@ export default class KOKApp extends Component {
     console.log('####App::onAlbumSelectionCallback end:', this.state);
   }
 
-  onSongSelectionCallback(songId) {
-    console.log('####App::onSongSelectionCallback:', songId);
+  onSongSelectionCallback(nIndex) {
+    console.log('####App::onSongSelectionCallback:', nIndex);
+    const {playList} = this.state;
+    const songId = playList[nIndex].id;
     const lrcSource = '/audio/mp3/' + songId + '.lrc';
     const audioSource = '/audio/mp3/' + songId + '.mp3';
+    this.setState({currentSongIndex: nIndex});
     this.setState({lrcSource});
     this.setState({audioSource });
   }
 
   onPlayNextSongCallback() {
     console.log('####App::onPlayNextSongCallback');
-    const {currentSong, playList} = this.state;
-    var id = currentSong;
+    const {currentSongIndex, playList} = this.state;
+    var id = currentSongIndex;
     if (id == playList.length) {
       id = 0;
     } else {
       id++;
     }
-    const nextSong = playList[id].id;
-    this.onSongSelectionCallback(nextSong);
+    this.onSongSelectionCallback(id);
   }
 
   onToogleAutoPlayNextCallback () {
@@ -121,15 +126,15 @@ export default class KOKApp extends Component {
   }
 
   render() {
-		console.log('####App::render', this.state);
-    const {albums, currentAlbum, playList, currentSong, lrcSource, audioSource, autoPlayNext, autoRepeat, editMode} = this.state;
+		console.log('####App::render');
+    const {albums, currentAlbumIndex, playList, currentSongIndex, lrcSource, audioSource, autoPlayNext, autoRepeat, editMode} = this.state;
     return (
       <div>
         <KOKPlayer 
           albums={albums}
-          currentAlbum={currentAlbum}
+          currentAlbumIndex={currentAlbumIndex}
           playList={playList}
-          currentSong={currentSong}
+          currentSongIndex={currentSongIndex}
           lrcSource={lrcSource}
           audioSource={audioSource}
           autoPlayNext={autoPlayNext}

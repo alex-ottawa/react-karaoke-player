@@ -83,7 +83,7 @@ export default class KOKPlayer extends Component {
 //    console.log("[KOKPlayer::postLoadLRCFile-result]", result);
   }
 
-	/* shouldComponentUpdate(nextProps) {
+	shouldComponentUpdate(nextProps) {
 //    console.log("[KOKPlayer::shouldComponentUpdate(nextProps)]", nextProps, this.state);
     if (nextProps == this.props) {
         console.log("[KOKPlayer::shouldComponentUpdate] no change");
@@ -96,7 +96,7 @@ export default class KOKPlayer extends Component {
       loadLRCFile(nextProps.lrcSource, divLyricsArea, this.postLoadLRCFile);
     }
 		return true;
-	}*/
+	}
 
 	componentDidMount() {
     const {audio} = this.state;
@@ -109,36 +109,34 @@ export default class KOKPlayer extends Component {
   doPlaySong(nIndex) {
     const {playList, onSongSelectionCallback} = this.props;
     if(playList) {
-      const song = playList[nIndex];
       if(onSongSelectionCallback) {
-        onSongSelectionCallback(song.id);
+        onSongSelectionCallback(nIndex);
       }
     }
   }
   doPlayNextSong () {
-    const {autoPlayNext} = this.props;
-    console.log("[doPlayNextSong]-1:", autoPlayNext);
+    const {autoPlayNext, currentSongIndex} = this.props;
+    console.log("[doPlayNextSong]-1:", autoPlayNext, currentSongIndex);
     if(!autoPlayNext) {
       return;
     }
 
     try {
       const el = document.getElementById(sDivIDs.playList);
-      console.log("[doPlayNextSong]-2:", el);
       if(el && el.options) {
-        let nIndex = el.selectedIndex + 1;
+        let nIndex = currentSongIndex + 2; // next song id + list box first non song entry
         if(nIndex >= el.options.length) {
           nIndex = 1;
         }
-        console.log("[doPlayNextSong]-3:", nIndex, el.options[nIndex]);
         el.selectedIndex = nIndex;
         el.value = el.options[nIndex].value;
+        console.log("[doPlayNextSong]-2: new index", nIndex, el);
         this.doPlaySong(nIndex - 1);
       } else {
-        console.log("[doPlayNextSong]-4 no el.options");
+        console.log("[doPlayNextSong]-3 no el.options");
       }
     } catch (e) {
-      console.log("[doPlayNextSong]-5 exception", e);
+      console.log("[doPlayNextSong]-4 exception", e);
     };
   }
 
@@ -167,12 +165,9 @@ export default class KOKPlayer extends Component {
       if (index < 0) {
         return;
       }
-      const {albums, onAlbumSelectionCallback} = this.props;
-      if(albums) {
-        const playList = albums[index];
-        if(onAlbumSelectionCallback) {
-          onAlbumSelectionCallback(playList.id);
-        }
+      const {onAlbumSelectionCallback} = this.props;
+      if(onAlbumSelectionCallback) {
+        onAlbumSelectionCallback(index);
       }
     }
   }
@@ -265,31 +260,24 @@ export default class KOKPlayer extends Component {
   */
 
   onLoadStart (event) {
-    console.log("[KOKPlayer::onLoadStart--load lyrics...]", event);
-    // load lyrics
-    const {lrcSource} = this.props;
-    var divLyricsArea = document.getElementById(sDivIDs.lyricsArea);
-    loadLRCFile(lrcSource, divLyricsArea, this.postLoadLRCFile);
+    console.log("[KOKPlayer::onLoadStart--load lyrics...]", (event&&event.target) ? event.target : event);
   } 
       
   onCanPlay (event) {
-    console.log("[KOKPlayer::onCanPlay:]", event);
+    console.log("[KOKPlayer::onCanPlay:]");
     const {audio} = this.state;
     const readyState = audio ? audio.readyState : -1;
     console.log("[onCanPlay:]", readyState, audio.currentTime, audio.duration);
   } 
   onAudioPlay (event) {
-    console.log("[KOKPlayer::onAudioPlay:]", event);
+    console.log("[KOKPlayer::onAudioPlay:]");
     const {audio} = this.state;
     const readyState = audio ? audio.readyState : -1;
     console.log("[onAudioPlay:]", readyState, audio.currentTime, audio.duration);
     onReadyCallback(audio);
   }
   onAudioPlaying (event) {
-    console.log("[KOKPlayer::onAudioPlaying:]", event);
-    const {audio} = this.state;
-    const readyState = audio ? audio.readyState : -1;
-//    console.log("[onAudioPlaying:]", readyState, audio.currentTime, audio.duration);
+    console.log("[KOKPlayer::onAudioPlaying:]");
   }
   onAudioPause (event) {
     const {audio} = this.state;
@@ -380,7 +368,7 @@ export default class KOKPlayer extends Component {
   }
 
   renderPlayList () {
-    const {playList} = this.props;
+    const {playList, currentSongIndex} = this.props;
  //   console.log("[KOKPlayer::renderPlayList:]", this.props);
     if (!playList || playList.length < 1) {
       console.log("[KOKPlayer::renderPlayList:] no playList");
@@ -400,11 +388,13 @@ export default class KOKPlayer extends Component {
         );
     });
 
-
+    const value = playList[currentSongIndex].desc;
     return (
           <select 
             name={sDivIDs.playList} 
             id={sDivIDs.playList} 
+            selectedindex={currentSongIndex + 1}
+            value={value}
             onClick={this.onSongSelectionChange}
           >{playListLines}</select>
     );

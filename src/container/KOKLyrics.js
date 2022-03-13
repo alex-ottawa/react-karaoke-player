@@ -82,7 +82,7 @@ function isDotLine (line) {
 }
 
 function initLyrics() {
-  console.log('###initLyrics begin', state);
+//  console.log('###initLyrics begin', state);
   if (!state.lines || state.lines.length === 0) {
     console.log('###initLyrics no lines, create defaults');
     createDefaultLrc();
@@ -98,7 +98,7 @@ function initLyrics() {
   // clear canvas
   initCanvas();
 
-  console.log('###initLyrics end', state);
+//  console.log('###initLyrics end', state);
 }
 
 function initCanvas() {
