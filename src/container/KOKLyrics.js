@@ -9,6 +9,7 @@ const cValue = {
   fillStyleDot: '#ff0000',
 }
 const lineOffset = 15;
+const dotRadio = 40;
 
 let state = {
   inputLRCText: null,
@@ -227,10 +228,10 @@ function drawCountDownNumber() {
   }
 
   let cnt = state.countDown.timeOut.count;
-  const r = 15;
+  const r = dotRadio;
   const y = canvas.height/2 - r * 3;
   const a2 = 2 * Math.PI;
-  let x = 20;
+  let x = dotRadio;
   ctx.fillStyle = cValue.fillStyleDot;
   ctx.beginPath();
   while (cnt > 0) {
