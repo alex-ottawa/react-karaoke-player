@@ -27,7 +27,10 @@ const cText = {
   editExportImg: '/img/edit-export.gif',
   editBeginLineImg: '/img/edit-begin-line.gif',
   editEndLineImg: '/img/edit-end-line.gif',
-  editInsertDotLineImg: '/img/edit-insert-dot-line.gif'
+  editInsertDotLineImg: '/img/edit-insert-dot-line.gif',
+  /* additional controls */
+  prevSongImg: '/img/prev-song.gif',
+  nextSongImg: '/img/next-song.gif'
 }
 
 // DOM object ids
@@ -73,6 +76,10 @@ export default class KOKPlayer extends Component {
       this.onEditEndLine = this.onEditEndLine.bind(this);
       this.onEditInsertDotLine = this.onEditInsertDotLine.bind(this);
       this.onExport = this.onExport.bind(this);
+
+      /* additional controls */
+      this.onPrevSong = this.onPrevSong.bind(this);
+      this.onNextSong = this.onNextSong.bind(this);
     }
 
 	/*shouldComponentUpdate(nextProps) {
@@ -137,6 +144,29 @@ export default class KOKPlayer extends Component {
   /*****************************
   event handling section 
   *****************************/
+  onPrevSong () {
+    console.log("[KOKPlayer::onPrevSong]");
+    const {currentSongIndex, playList} = this.props;
+    if(playList) {
+      if(currentSongIndex > 0) {
+        this.doPlaySong(currentSongIndex - 1);
+      } else {
+        this.doPlaySong(playList.length - 1);
+      }
+    } 
+  }
+  onNextSong () {
+    console.log("[KOKPlayer::onNextSong]");
+    const {currentSongIndex, playList} = this.props;
+    if(playList) {
+      if(currentSongIndex < playList.length - 1) {
+        this.doPlaySong(currentSongIndex + 1);
+      } else {
+        this.doPlaySong(0);
+      }
+    } 
+  }
+
   onSongSelectionChange () {
     const elPlayList = document.getElementById(sDivIDs.playList);
     console.log("[onSongSelectionChange:]", elPlayList);
@@ -254,13 +284,13 @@ export default class KOKPlayer extends Component {
   */
 
   onLoadStart (event) {
-    const audio = event.target;
-    console.log("[KOKPlayer::onLoadStart]", audio.readyState, audio.currentTime, audio.duration);
+  //  const audio = event.target;
+  //  console.log("[KOKPlayer::onLoadStart]", audio.readyState, audio.currentTime, audio.duration);
   } 
       
   onCanPlay (event) {
-    const audio = event.target;
-    console.log("[KOKPlayer::onCanPlay]", audio.readyState, audio.currentTime, audio.duration);
+//    const audio = event.target;
+//    console.log("[KOKPlayer::onCanPlay]", audio.readyState, audio.currentTime, audio.duration);
   }
 
   onAudioPlay (event) {
@@ -269,8 +299,8 @@ export default class KOKPlayer extends Component {
     onReadyCallback(audio);
   }
   onAudioPlaying (event) {
-    const audio = event.target;
-    console.log("[KOKPlayer::onAudioPlaying]", audio.readyState, audio.currentTime, audio.duration);
+//    const audio = event.target;
+//    console.log("[KOKPlayer::onAudioPlaying]", audio.readyState, audio.currentTime, audio.duration);
   }
   onAudioPause (event) {
     const audio = event.target;
@@ -499,6 +529,22 @@ export default class KOKPlayer extends Component {
     );
   }
 
+  renderPrevSongButton () {
+    return (
+      <img
+      onClick={this.onPrevSong}
+      src={cText.prevSongImg} />
+    );
+  }
+
+  renderNextSongButton () {
+    return (
+      <img
+      onClick={this.onNextSong}
+      src={cText.nextSongImg} />
+    );
+  }
+
   /*
   Note: the width and height set for canvas do not have unit, i.e. px.
   It's porpose is to define font aspect! Fonts will be screwed if these values are set as
@@ -514,8 +560,14 @@ export default class KOKPlayer extends Component {
               <canvas id={sDivIDs.lyricsArea}  width="1400" height="600"> </canvas>
             </div>
             <div id="id-kok-player-wrapper" className="kok-player-wrapper">
+              <div id='id-kok-buttun-prev-song' className='kok-small-buttun'>
+                {this.renderPrevSongButton()}
+              </div>
               <div id="id-kok-audio" className="kok-audio">
                 {this.renderAudioControl()}
+              </div>
+              <div id='id-kok-buttun-next-song' className='kok-small-buttun'>
+                {this.renderNextSongButton()}
               </div>
               <div id='id-kok-drop-down-list-albums' className='kok-drop-down-list'>
                 {this.renderAlbums()}

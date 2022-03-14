@@ -31,7 +31,7 @@ export default class KOKApp extends Component {
   }
 
   postLoadLRCFile(result, error) {
-    console.log("[KOKApp::postLoadLRCFile-result]", result, error);
+ //   console.log("[KOKApp::postLoadLRCFile-result]", result, error);
     initLyrics(result, error);
     this.setState({lyricsError: error});
 
