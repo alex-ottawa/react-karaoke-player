@@ -11,14 +11,15 @@ export default class KOKApp extends Component {
   constructor(props) {
     super(props);
     this.state = {
-      albums: null,
-      currentAlbumIndex: null,
-      playList: null,
+      albums: undefined,
+      currentAlbumIndex: undefined,
+      playList: undefined,
       currentSongIndex: 0,
-      audioSource: null,
+      audioSource: undefined,
       autoPlayNext: true,
       autoRepeat: false,
-      editMode: false
+      editMode: false,
+      lyricsError: undefined
     };
     this.postLoadLRCFile = this.postLoadLRCFile.bind(this);
     this.onAlbumSelectionCallback = this.onAlbumSelectionCallback.bind(this);
@@ -29,8 +30,11 @@ export default class KOKApp extends Component {
     this.onToogleEditModeCallback = this.onToogleEditModeCallback.bind(this);
   }
 
-  postLoadLRCFile(result) {
-//    console.log("[KOKApp::postLoadLRCFile-result]", result);
+  postLoadLRCFile(result, error) {
+    console.log("[KOKApp::postLoadLRCFile-result]", result, error);
+    initLyrics(result, error);
+    this.setState({lyricsError: error});
+
     const {playList, currentSongIndex} = this.state;
     const songId = playList[currentSongIndex].id;
     const audioSource = sMediaFileRoot + songId + '.mp3';
@@ -42,16 +46,12 @@ export default class KOKApp extends Component {
       const self = this;
       axios.get(lrcFile)
         .then(function(result) {
-          initLyrics(result.data);
-          if (callback) {
-            console.log('[KOKApp::loadLRCFile]--calling back...');
-            callback(result.data);
-          }
-          console.log('[KOKApp::loadLRCFile]--return 1');
+          console.log('[KOKApp::loadLRCFile]--calling back...');
+          callback(result.data);
           return;
         }, function(error) {
-          console.log('[loadLRCFile]--errror, create default', error);
-          callback(error);
+          console.log('[KOKApp::loadLRCFile]--errror', error);
+          callback(undefined, 'No lyrics file found - ' + error.toString());
       });
     } finally {
 //      console.log('[KOKApp::loadLRCFile]--finally');
@@ -84,7 +84,7 @@ export default class KOKApp extends Component {
   componentWillUnmount() {
     if(this.serverRequest) {
       this.serverRequest.abort();
-      this.serverRequest = null;
+      this.serverRequest = undefined;
     }
   }
 
@@ -161,6 +161,7 @@ export default class KOKApp extends Component {
   render() {
 		console.log('####App::render');
     const {albums, currentAlbumIndex, playList, currentSongIndex, audioSource, autoPlayNext, autoRepeat, editMode} = this.state;
+    const {lyricsError} = this.state;
     return (
       <div>
         <KOKPlayer 
@@ -172,6 +173,7 @@ export default class KOKApp extends Component {
           autoPlayNext={autoPlayNext}
           autoRepeat={autoRepeat}
           editMode={editMode}
+          lyricsError={lyricsError}
           onSongSelectionCallback={this.onSongSelectionCallback}
           onAlbumSelectionCallback={this.onAlbumSelectionCallback}
           onPlayNextSongCallback={this.onPlayNextSongCallback}

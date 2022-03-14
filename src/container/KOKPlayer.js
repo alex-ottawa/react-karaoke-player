@@ -53,7 +53,7 @@ export default class KOKPlayer extends Component {
   
       // runtime states
       this.state = { 
-          audio: null
+          audio: undefined
       }
 
       this.onAlbumSelectionChange = this.onAlbumSelectionChange.bind(this);
@@ -505,6 +505,8 @@ export default class KOKPlayer extends Component {
   400px or 100%.
   */
   render() {
+//    console.log("[KOKPlayer::render:]", this.props);
+    const {lyricsError} = this.props;
 
     return (
           <div id="id-main-area" className="main-area">
@@ -532,6 +534,7 @@ export default class KOKPlayer extends Component {
               </div>
               {this.renderEditControls()}
             </div>
+            <div><pre>{lyricsError}</pre></div>
             {this.renderExportLRCTextArea()}
           </div>
         );

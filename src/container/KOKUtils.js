@@ -1,19 +1,19 @@
 import React from 'react'
 
-function booleanToInt(val) {
+export function booleanToInt(val) {
   return val ? 1 : 0;
 };
 
-function intToBoolean(val) {
+export function intToBoolean(val) {
   return (val > 0) ? true : false;
 };
 
-function makeResourcePath(dir, name, ext) {
+export function makeResourcePath(dir, name, ext) {
   console.log("[makeResourcePath]", dir, name, ext);
   return (dir + '/' + name + '.' + ext);
 };
 
-function convertToTimeString(currentTime) {
+export function convertToTimeString(currentTime) {
   let minutes = '' + Math.floor(currentTime/60);
   if (minutes.length === 1) {
     minutes = '0' + minutes;
@@ -26,5 +26,3 @@ function convertToTimeString(currentTime) {
   return minutes + ':' + seconds;
 
 };
-
-export { booleanToInt, intToBoolean, makeResourcePath, convertToTimeString}

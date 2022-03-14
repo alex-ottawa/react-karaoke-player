@@ -12,16 +12,17 @@ const lineOffset = 15;
 const dotRadio = 40;
 
 let state = {
-  inputLRCText: null,
-  outLRCText: null,
-  canvas: null,
-  ctx: null,
-  title: null,
-  artist: null,
-  album: null,
-  offset: null,
+  inputLRCText: undefined,
+  lyricsError: undefined,
+  outLRCText: undefined,
+  canvas: undefined,
+  ctx: undefined,
+  title: undefined,
+  artist: undefined,
+  album: undefined,
+  offset: undefined,
   lines: [],
-  countDown: null,
+  countDown: undefined,
   duration: 0,
   media: {
     playing: false,
@@ -30,17 +31,17 @@ let state = {
     minTime: 0,
     maxTime: 0,
     lyrics: {
-      current: null
+      current: undefined
     }
   },
   line: {
-    time: null,
-    timeMax: null,
-    text: null,
-    title: null,
-    artist: null,
-    album: null,
-    offset: null
+    time: undefined,
+    timeMax: undefined,
+    text: undefined,
+    title: undefined,
+    artist: undefined,
+    album: undefined,
+    offset: undefined
   }
 };
 
@@ -50,10 +51,15 @@ export function initCanvas (divLyricsArea) {
   state.ctx = state.canvas.getContext('2d');
 }
 
-export function initLyrics(inputLRCText) {
+export function initLyrics(inputLRCText, error) {
 //  console.log('###initLyrics begin', state);
   state.inputLRCText = inputLRCText;
-  state.line = {};
+  state.lyricsError = error;
+  state.line = [];
+  if(error) {
+    createDefaultLrc();
+    return;
+  }
   parseLines(inputLRCText);
 
   if (!state.lines || state.lines.length === 0) {
@@ -97,12 +103,12 @@ function setCurrentLyricsLine(line) {
   //line not changed
   if (state.media.lyrics.current === line) {
     console.log('currentLine not changed?');
-    return null;
+    return undefined;
   }
   // this line is incomplete and waiting for editing
   if (state.media.lyrics.current && !state.media.lyrics.current.timeMax) {
     console.log('currentLine cannot be changed!');
-    return null;
+    return undefined;
   }
   // line changed!
   state.media.lyrics.current = line;
@@ -117,7 +123,7 @@ function setCurrentLyricsLine(line) {
     state.pos[1] = {line: line.next};
     return line;
   } else {
-    state.countDown = null;
+    state.countDown = undefined;
   }
   // new line is already visible
   if (line === state.pos[0].line) {
@@ -160,10 +166,10 @@ function parseTimeString(ss) {
   return time;
 }
 
-function parseLines(inputLRCText) {
-  state.inputLRCText = inputLRCText;
+function parseLines() {
+  const {inputLRCText} = state;
   state.lines = [];
-  const strings = inputLRCText ? inputLRCText.split('\n') : null;
+  const strings = inputLRCText ? inputLRCText.split('\n') : undefined;
   if (!strings || !strings.length) {
     createDefaultLrc();
     return;
@@ -342,7 +348,7 @@ function drawLineDelta(canvas, ctx, currentTime, position) {
     return;
   }
   const h = canvas.height/2;
-  let imgData = null;
+  let imgData = undefined;
   try {
     imgData = ctx.getImageData(pos.x0, h * position, dPixel, h);
   } catch (err) {
@@ -392,6 +398,9 @@ function redrawLines(currentTime, forceRedraw, editMode) {
 
 export function onReadyCallback(audio) {
   console.log('[KOKLyrics::onReadyCallback]', audio);
+  if(state.lyricsError) {
+    return;
+  }
   state.duration = audio.duration,
   state.media.playing = true;
   state.media.currentTime = audio.currentTime;
@@ -405,6 +414,9 @@ export function onReadyCallback(audio) {
 
 export function onEndedCallback(audio) {
 	console.log('[KOKLyrics::onEndedCallback]', audio);
+  if(state.lyricsError) {
+    return;
+  }
   state.media.playing = false;
   state.media.currentTime = audio.currentTime;
   state.media.duration = audio.duration;
@@ -412,12 +424,18 @@ export function onEndedCallback(audio) {
 
 export function onPayPauseCallback(audio) {
 	console.log('[KOKLyrics::onPayPauseCallback]', audio);
+  if(state.lyricsError) {
+    return;
+  }
   state.media.playing = !state.media.playing;
   state.media.currentTime = audio.currentTime;
   state.media.duration = audio.duration;
 }
 
 export function onCurrentTimeChange (currentTime) {
+  if(state.lyricsError) {
+    return;
+  }
   const {media} = state;
 //  console.log('[KOKLyrics::onCurrentTimeChange]', currentTime, media);
   if (media.currentTime === currentTime ||
@@ -465,14 +483,26 @@ function 	createDefaultLrc() {
   state.title = 'No title';
   state.artist = 'No artist';
   state.album = 'No album';
-  state.lines.push({time: -1, text: 'No lyrics found'});
-  state.lines.push({time: -1, text: 'You can switch to editor mode to create lyrics'});
+  state.lines.push({time: -1, text: '<<Save the text lines above to a text file with the same name of'});
+  state.lines.push({time: -1, text: 'the song and extension of .lrc in the mp3 folder.'});
+  state.lines.push({time: -1, text: 'Then open the lrc file in a text editor, append raw text lines and save it.'});
+  state.lines.push({time: -1, text: 'Reload the song again and run in editor mode to set timing.>>'});
   // setup links
-  state.lines[0].next = state.lines[1];
-  state.lines[1].last = state.lines[0];
+  const len = state.lines.length;
+  state.lines.forEach((line, index) => { 
+    if(index > 0) {
+      line.last = state.lines[index - 1];
+    }
+    if (index < len) {
+      line.next = state.lines[index + 1];
+    }
+  });
 }
 
 export function onResetCurrentStartTime() {
+  if(state.lyricsError) {
+    return;
+  }
   let current = getCurrentLyricsLine();
   const {currentTime} = state.media; 
   console.log('[KOKLyrics:onResetCurrentStartTime] 1--', current, currentTime, state.lines);
@@ -491,6 +521,9 @@ export function onResetCurrentStartTime() {
 }
 
 export function onResetCurrentEndTime() {
+  if(state.lyricsError) {
+    return;
+  }
   let current = getCurrentLyricsLine();
   if (current) {
     const {currentTime} = state.media; 
@@ -506,6 +539,9 @@ export function onResetCurrentEndTime() {
 }
 
 export function onInsertDotLine() {
+  if(state.lyricsError) {
+    return;
+  }
   let current = getCurrentLyricsLine();
 //  console.log('[KOKLyrics:onInsertDotLine]', current.next);
   if (!current || current.time > current.timeMax || isDotLine(current.next)) {
@@ -517,4 +553,3 @@ export function onInsertDotLine() {
   current.newDotLine =  {time, text: '。。。'};
   return true;
 }
-

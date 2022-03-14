@@ -2,25 +2,25 @@ import React from 'react'
 import axios from 'axios';
 
 var data = {
-    albums: null,
-    playList: null,
+    albums: undefined,
+    playList: undefined,
     currentIndex: -1,
     currenAlbums: -1,
     autoPlayNext: false,
-    serverCallback: null
+    serverCallback: undefined
 };
 
 function resetData() {
-  data.albums = null;
-  data.playList = null;
+  data.albums = undefined;
+  data.playList = undefined;
   data.currentIndex = -1;
   data.currenAlbums = -1;
   data.autoPlayNext = false;
-  data.serverCallback = null;
+  data.serverCallback = undefined;
 };
 
 function resetPlayList() {
-  data.playList = null;
+  data.playList = undefined;
   data.currentIndex = -1;
 };
 
@@ -35,7 +35,7 @@ function loadAlbums (filePath, callback) {
         axios.get(filePath /*"/audio/index.json"*/)
             .then(function(result) {
               data.albums = result.data.albums;
-              data.playList = null;
+              data.playList = undefined;
               console.log('[loadAlbums]--data', data);
               if (callback) {
                 console.log('[loadAlbums]--calling back...');
