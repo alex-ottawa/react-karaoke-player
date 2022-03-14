@@ -47,9 +47,6 @@ const sDivIDs = {
   editExportLRC: "idEditExportLRC"
 }
 
-const sAlbumsFile = 'index';
-const sJsonFileRoot = '/audio';
-const sMediaFileRoot = '/audio/mp3';
 export default class KOKPlayer extends Component {
   constructor(props) {
     super(props);
@@ -257,40 +254,38 @@ export default class KOKPlayer extends Component {
   */
 
   onLoadStart (event) {
-    console.log("[KOKPlayer::onLoadStart--load lyrics...]", (event&&event.target) ? event.target : event);
+    const audio = event.target;
+    console.log("[KOKPlayer::onLoadStart]", audio.readyState, audio.currentTime, audio.duration);
   } 
       
   onCanPlay (event) {
-    console.log("[KOKPlayer::onCanPlay:]");
-    const {audio} = this.state;
-    const readyState = audio ? audio.readyState : -1;
-    console.log("[onCanPlay:]", readyState, audio.currentTime, audio.duration);
-  } 
+    const audio = event.target;
+    console.log("[KOKPlayer::onCanPlay]", audio.readyState, audio.currentTime, audio.duration);
+  }
+
   onAudioPlay (event) {
-    console.log("[KOKPlayer::onAudioPlay:]");
-    const {audio} = this.state;
-    const readyState = audio ? audio.readyState : -1;
-    console.log("[onAudioPlay:]", readyState, audio.currentTime, audio.duration);
+    const audio = event.target;
+    console.log("[KOKPlayer::onAudioPlay]", audio.readyState, audio.currentTime, audio.duration);
     onReadyCallback(audio);
   }
   onAudioPlaying (event) {
-    console.log("[KOKPlayer::onAudioPlaying:]");
+    const audio = event.target;
+    console.log("[KOKPlayer::onAudioPlaying]", audio.readyState, audio.currentTime, audio.duration);
   }
   onAudioPause (event) {
-    const {audio} = this.state;
+    const audio = event.target;
     if(audio.ended) {
       console.log("[onAudioPause ended:]");
       onEndedCallback(audio); // notify lyrics
       this.doPlayNextSong();
       return;
     }
-    const readyState = audio ? audio.readyState : -1;
-    console.log("[onAudioPause:]", readyState, audio.currentTime, audio.duration);
+    console.log("[onAudioPause:]", audio.readyState, audio.currentTime, audio.duration);
     onPayPauseCallback(audio);
   }
 
   onAudioTimeUpdate (event) {
-    const {audio} = this.state;
+    const audio = event.target;
 //    console.log("[onAudioTimeUpdate:]", audio);
     if(audio) {
       onCurrentTimeChange(audio.currentTime);

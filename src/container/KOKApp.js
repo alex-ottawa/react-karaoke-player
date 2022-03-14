@@ -3,6 +3,10 @@ import axios from 'axios';
 import KOKPlayer from './KOKPlayer';
 import { initLyrics } from "./KOKLyrics";
 
+const sAlbumsFile = 'index';
+const sJsonFileRoot = '/audio/';
+const sMediaFileRoot = '/audio/mp3/';
+
 export default class KOKApp extends Component {
   constructor(props) {
     super(props);
@@ -11,7 +15,6 @@ export default class KOKApp extends Component {
       currentAlbumIndex: null,
       playList: null,
       currentSongIndex: 0,
-      lrcSource: null, 
       audioSource: null,
       autoPlayNext: true,
       autoRepeat: false,
@@ -30,7 +33,7 @@ export default class KOKApp extends Component {
 //    console.log("[KOKApp::postLoadLRCFile-result]", result);
     const {playList, currentSongIndex} = this.state;
     const songId = playList[currentSongIndex].id;
-    const audioSource = '/audio/mp3/' + songId + '.mp3';
+    const audioSource = sMediaFileRoot + songId + '.mp3';
     this.setState({audioSource});
   }
 
@@ -51,16 +54,16 @@ export default class KOKApp extends Component {
           callback(error);
       });
     } finally {
-      console.log('[KOKApp::loadLRCFile]--finally');
+//      console.log('[KOKApp::loadLRCFile]--finally');
     };
-    console.log('[KOKApp::loadLRCFile]--return 3');
+//    console.log('[KOKApp::loadLRCFile]--return 3');
   }
   
   loadAlbums() {
     console.log('####App::loadAlbums');
     const self = this;
     try {
-      this.serverRequest = axios.get("/audio/index.json")
+      this.serverRequest = axios.get(sJsonFileRoot + sAlbumsFile + ".json")
           .then(function(result) {
             const albums = result.data.albums;
             self.setState({albums});
@@ -90,7 +93,7 @@ export default class KOKApp extends Component {
     const {albums} = this.state;
     const album = albums[nIndex].id;
     const self = this;
-    const url = '/audio/' + album + '.json';
+    const url = sJsonFileRoot + album + '.json';
     console.log('[####App::onAlbumSelectionCallback]--req url', url);
      try {
       this.serverRequest = axios.get(url)
@@ -107,16 +110,15 @@ export default class KOKApp extends Component {
     } finally {
 //      console.log('[loadAlbums]--finally');
     };
-    console.log('####App::onAlbumSelectionCallback end:', this.state);
+//    console.log('####App::onAlbumSelectionCallback end:', this.state);
   }
 
   onSongSelectionCallback(nIndex) {
     console.log('####App::onSongSelectionCallback:', nIndex);
     const {playList} = this.state;
     const songId = playList[nIndex].id;
-    const lrcSource = '/audio/mp3/' + songId + '.lrc';
+    const lrcSource = sMediaFileRoot + songId + '.lrc';
     this.setState({currentSongIndex: nIndex});
-    this.setState({lrcSource});
     this.loadLRCFile(lrcSource, this.postLoadLRCFile);
   }
 
