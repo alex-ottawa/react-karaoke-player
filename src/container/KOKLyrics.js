@@ -486,7 +486,7 @@ function 	createDefaultLrc() {
   state.lines.push({time: -1, text: '<<Save the text lines above to a text file with the same name of'});
   state.lines.push({time: -1, text: 'the song and extension of .lrc in the mp3 folder.'});
   state.lines.push({time: -1, text: 'Then open the lrc file in a text editor, append raw text lines and save it.'});
-  state.lines.push({time: -1, text: 'Reload the song again and run in editor mode to set timing.>>'});
+  state.lines.push({time: -1, text: 'Reload the song again and run in editing mode to set timing.>>'});
   // setup links
   const len = state.lines.length;
   state.lines.forEach((line, index) => { 
