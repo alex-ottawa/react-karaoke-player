@@ -30,7 +30,9 @@ const cText = {
   editInsertDotLineImg: '/img/edit-insert-dot-line.gif',
   /* additional controls */
   prevSongImg: '/img/prev-song.gif',
-  nextSongImg: '/img/next-song.gif'
+  nextSongImg: '/img/next-song.gif',
+  rateUpImg: '/img/rate-up.gif',
+  rateDownImg: '/img/rate-down.gif'
 }
 
 // DOM object ids
@@ -56,7 +58,8 @@ export default class KOKPlayer extends Component {
   
       // runtime states
       this.state = { 
-          audio: undefined
+          audio: undefined,
+          playbackRate: 1
       }
 
       this.onAlbumSelectionChange = this.onAlbumSelectionChange.bind(this);
@@ -80,6 +83,8 @@ export default class KOKPlayer extends Component {
       /* additional controls */
       this.onPrevSong = this.onPrevSong.bind(this);
       this.onNextSong = this.onNextSong.bind(this);
+      this.onRateUp = this.onRateUp.bind(this);
+      this.onRateDown = this.onRateDown.bind(this);
     }
 
 	/*shouldComponentUpdate(nextProps) {
@@ -144,6 +149,21 @@ export default class KOKPlayer extends Component {
   /*****************************
   event handling section 
   *****************************/
+  onRateUp () {
+    const {audio, playbackRate} = this.state;
+    const newRate = playbackRate + 0.125;
+    audio.playbackRate = newRate;
+    this.setState({playbackRate: newRate});
+  }
+
+  onRateDown () {
+    const {audio, playbackRate} = this.state;
+    if(playbackRate > 0.5) {
+      const newRate = playbackRate - 0.125;
+      audio.playbackRate = newRate;
+      this.setState({playbackRate: newRate});
+      }
+  }
   onPrevSong () {
     console.log("[KOKPlayer::onPrevSong]");
     const {currentSongIndex, playList} = this.props;
@@ -219,8 +239,6 @@ export default class KOKPlayer extends Component {
     const {onToogleEditModeCallback, editMode} = this.props;
 
     if(onToogleEditModeCallback) {
-      const {audio} = this.state;
-      audio.playbackRate = editMode ? 1 : 0.75;
       onToogleEditModeCallback();
     }
   }
@@ -544,6 +562,26 @@ export default class KOKPlayer extends Component {
       src={cText.nextSongImg} />
     );
   }
+  renderPlayBackRateArea () {
+    const { playbackRate} = this.state;
+    return (
+      <div>
+        <div>
+          <img
+          onClick={this.onRateUp}
+          src={cText.rateUpImg} />
+        </div>
+        <div>
+          <p className='kok-p-text'>{playbackRate.toString()}</p>
+        </div>
+        <div>
+          <img
+          onClick={this.onRateDown}
+          src={cText.rateDownImg} />
+        </div>
+      </div>
+    );
+  }
 
   /*
   Note: the width and height set for canvas do not have unit, i.e. px.
@@ -569,6 +607,7 @@ export default class KOKPlayer extends Component {
               <div id='id-kok-buttun-next-song' className='kok-small-buttun'>
                 {this.renderNextSongButton()}
               </div>
+              {this.renderPlayBackRateArea()}
               <div id='id-kok-drop-down-list-albums' className='kok-drop-down-list'>
                 {this.renderAlbums()}
               </div>
