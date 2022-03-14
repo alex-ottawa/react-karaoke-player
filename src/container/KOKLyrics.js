@@ -21,8 +21,6 @@ let state = {
   offset: null,
   lines: [],
   countDown: null,
-  lrcSource: null,
-  audioSource: null,
   duration: 0,
   media: {
     playing: false,
@@ -46,43 +44,17 @@ let state = {
 };
 
 // exported method
-function loadLRCFile (lrcFile, divLyricsArea, callback) {
-  try {
-    const self = this;
-    state.lrcSource = lrcFile;
-    state.canvas = divLyricsArea;
-    state.ctx = state.canvas.getContext('2d');
-    axios.get(lrcFile)
-      .then(function(result) {
-        state.inputLRCText = result.data;
-        state.line = {};
-        parseLines(result.data);
-        if (callback) {
-          console.log('[loadLRCFile]--calling back...');
-          callback(result.data);
-        }
-        console.log('[loadLRCFile]--return 1');
-        return;
-      }, function(error) {
-//        console.log('[loadLRCFile]--errror', error);
-        createDefaultLrc();
-        callback(error);
-    });
-  } finally {
-    console.log('[loadLRCFile]--finally');
-  };
-  console.log('[loadLRCFile]--return 3');
-}
-  
-function isDotLine (line) {
-  if (line && line.text) {
-    return line.text.startsWith('。。。');
-  }
-  return false;
+export function initCanvas (divLyricsArea) {
+  state.canvas = divLyricsArea;
+  state.ctx = state.canvas.getContext('2d');
 }
 
-function initLyrics() {
+export function initLyrics(inputLRCText) {
 //  console.log('###initLyrics begin', state);
+  state.inputLRCText = inputLRCText;
+  state.line = {};
+  parseLines(inputLRCText);
+
   if (!state.lines || state.lines.length === 0) {
     console.log('###initLyrics no lines, create defaults');
     createDefaultLrc();
@@ -96,13 +68,19 @@ function initLyrics() {
     lastLine.timeMax = lastLine.time + 5;
   }
   // clear canvas
-  initCanvas();
-
-//  console.log('###initLyrics end', state);
+  clearCanvas();
 }
 
-function initCanvas() {
-  console.log('###initCanvas');
+// local methods
+function isDotLine (line) {
+  if (line && line.text) {
+    return line.text.startsWith('。。。');
+  }
+  return false;
+}
+
+function clearCanvas() {
+  console.log('###clearCanvas');
   // clear canvas
   const {canvas, ctx} = state;
   ctx.font = cValue.font;
@@ -181,9 +159,10 @@ function parseTimeString(ss) {
   return time;
 }
 
-function parseLines(data) {
+function parseLines(inputLRCText) {
+  state.inputLRCText = inputLRCText;
   state.lines = [];
-  const strings = data ? data.split('\n') : null;
+  const strings = inputLRCText ? inputLRCText.split('\n') : null;
   if (!strings || !strings.length) {
     createDefaultLrc();
     return;
@@ -410,8 +389,8 @@ function redrawLines(currentTime, forceRedraw, editMode) {
   state.media.currentTime = currentTime;
 }
 
-function onReadyCallback(audio) {
-  console.log('###onReadyCallback', audio);
+export function onReadyCallback(audio) {
+  console.log('[KOKLyrics::onReadyCallback]', audio);
   state.duration = audio.duration,
   state.media.playing = true;
   state.media.currentTime = audio.currentTime;
@@ -421,26 +400,25 @@ function onReadyCallback(audio) {
     onCurrentTimeChange(audio);
     return;
   }
-  initLyrics();
 }
 
-function onEndedCallback(audio) {
-	console.log('###onEndedCallback', audio);
+export function onEndedCallback(audio) {
+	console.log('[KOKLyrics::onEndedCallback]', audio);
   state.media.playing = false;
   state.media.currentTime = audio.currentTime;
   state.media.duration = audio.duration;
 }
 
-function onPayPauseCallback(audio) {
-	console.log('###onPayPauseCallback', audio, state);
+export function onPayPauseCallback(audio) {
+	console.log('[KOKLyrics::onPayPauseCallback]', audio);
   state.media.playing = !state.media.playing;
   state.media.currentTime = audio.currentTime;
   state.media.duration = audio.duration;
 }
 
-function onCurrentTimeChange (currentTime) {
+export function onCurrentTimeChange (currentTime) {
   const {media} = state;
-//  console.log('###onCurrentTimeChange', currentTime, media);
+//  console.log('[KOKLyrics::onCurrentTimeChange]', currentTime, media);
   if (media.currentTime === currentTime ||
     media.minTime > currentTime) {
     return;
@@ -453,7 +431,7 @@ function onCurrentTimeChange (currentTime) {
  editing mode support 
 ********************************************/
 
-function exportLyrics() {
+export function exportLyrics() {
   const strings = [];
   strings.push('[ti:' + state.title + ']');
   strings.push('[ar:' + state.artist + ']');
@@ -493,100 +471,7 @@ function 	createDefaultLrc() {
   state.lines[1].last = state.lines[0];
 }
 
-function redrawLinesEditorDelta(canvas, ctx, pos, currentTime) {
-  const dTime = currentTime - state.media.currentTime;
-  const dPixel = Math.round(dTime * pos.xPerSec);
-  if (dPixel < 1 || dPixel > pos.xMax) {
-    return;
-  }
-  let imgData = null;
-  try {
-    imgData = ctx.getImageData(pos.x0, 0, dPixel, 100);
-  } catch (err) {
-    console.log('redrawLinesEditorDelta--exception catched:', state.media.currentTime, pos.x0, dPixel, err);
-    return;
-  }
-  if (!imgData || !imgData.data || !imgData.data.length) {
-    return;
-  }
-  for (let i = 0; i < imgData.data.length; i += 4) {
-    if (imgData.data[i] || imgData.data[i + 1] || imgData.data[i + 2] || imgData.data[i + 3]) {
-      imgData.data[i] = 0;
-      imgData.data[i+1] = 0
-      imgData.data[i+2] = 255;
-      imgData.data[i+3] = 255;
-    }
-  }
-  ctx.putImageData(imgData, pos.x0, 0);
-  pos.x0 += dPixel;
-  state.media.currentTime = currentTime;
-}
-
-function redrawLinesEditor(canvas, ctx, currentTime, forceRedraw) {
-  const pos = state.pos[0];
-  if (!forceRedraw && pos.xMax) {
-    redrawLinesEditorDelta(canvas, ctx, pos, currentTime);
-  } else {
-    // clear the whole area
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // draw current line
-    const currentLine = pos.line;
-    let text = currentLine.text;
-    if (!currentLine.timeMax) {
-      text = text + '***';
-    }
-    ctx.font = '72px Arial';
-    ctx.fillStyle = "black";
-    ctx.strokeText(text, 0, 80);
-    if (currentLine.timeMax) {
-      pos.x0 = 0;
-      pos.xMax = ctx.measureText(text).width;
-      pos.xPerSec = pos.xMax / (currentLine.timeMax - currentLine.time);
-    }
-
-    // draw next line
-    text = (currentLine && currentLine.next) ? currentLine.next.text : '';
-    if (currentLine.next && currentLine.next.time && currentLine.next.time < 0) {
-      text = '***' + text;
-    }
-    if (currentLine.next && !currentLine.next.timeMax) {
-      text = text + '***';
-    }
-    ctx.font = "48px Arial";
-    ctx.fillStyle = "black";
-    ctx.fillText(text, 0, 160);
-  }
-  state.media.currentTime = currentTime;
-}
-
-function onGotoLastLine(audio) {
-  let current = getCurrentLyricsLine();
-  if (current && current.last && !state.pendingSeekTo && audio && audio.seekTo) {
-    state.pendingSeekTo = true;
-    current = setCurrentLyricsLine(current.last);
-    if (!current || current.time === undefined || current.time === null) {
-      console.log('onGotoLastLine() error:', current);
-      return;
-    }
-    redrawLines(current.time, true);
-    audio.seekTo(current.time);
-  } 
-}
-function onGotoNextLine(audio) {
-  let current = getCurrentLyricsLine();
-  if (current && current.next && !state.pendingSeekTo && audio && audio.seekTo) {
-    state.pendingSeekTo = true;
-    current = setCurrentLyricsLine(current.next);
-    if (!current || current.time === undefined || current.time === null) {
-      console.log('onGotoNextLine() error:', current);
-      return;
-    }
-    redrawLines(current.time, true);
-    audio.seekTo(current.time);
-  }
-}
-function onResetCurrentStartTime() {
+export function onResetCurrentStartTime() {
   let current = getCurrentLyricsLine();
   const {currentTime} = state.media; 
   console.log('[KOKLyrics:onResetCurrentStartTime] 1--', current, currentTime, state.lines);
@@ -603,7 +488,8 @@ function onResetCurrentStartTime() {
     console.log('[KOKLyrics:onResetCurrentStartTime] 3--', current);
   }
 }
-function onResetCurrentEndTime() {
+
+export function onResetCurrentEndTime() {
   let current = getCurrentLyricsLine();
   if (current) {
     const {currentTime} = state.media; 
@@ -618,7 +504,7 @@ function onResetCurrentEndTime() {
   }
 }
 
-function onInsertDotLine() {
+export function onInsertDotLine() {
   let current = getCurrentLyricsLine();
 //  console.log('[KOKLyrics:onInsertDotLine]', current.next);
   if (!current || current.time > current.timeMax || isDotLine(current.next)) {
@@ -631,14 +517,3 @@ function onInsertDotLine() {
   return true;
 }
 
-export { 
-  loadLRCFile, 
-  onReadyCallback, 
-  onEndedCallback, 
-  onPayPauseCallback, 
-  onCurrentTimeChange, 
-  exportLyrics, 
-  onResetCurrentStartTime,
-  onResetCurrentEndTime,
-  onInsertDotLine
-}

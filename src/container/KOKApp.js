@@ -1,6 +1,7 @@
 import React, { Component } from 'react';
 import axios from 'axios';
 import KOKPlayer from './KOKPlayer';
+import { initLyrics } from "./KOKLyrics";
 
 export default class KOKApp extends Component {
   constructor(props) {
@@ -11,11 +12,12 @@ export default class KOKApp extends Component {
       playList: null,
       currentSongIndex: 0,
       lrcSource: null, 
-      audioSource: 'None',
+      audioSource: null,
       autoPlayNext: true,
       autoRepeat: false,
       editMode: false
     };
+    this.postLoadLRCFile = this.postLoadLRCFile.bind(this);
     this.onAlbumSelectionCallback = this.onAlbumSelectionCallback.bind(this);
     this.onSongSelectionCallback = this.onSongSelectionCallback.bind(this);
     this.onPlayNextSongCallback = this.onPlayNextSongCallback.bind(this);
@@ -24,6 +26,36 @@ export default class KOKApp extends Component {
     this.onToogleEditModeCallback = this.onToogleEditModeCallback.bind(this);
   }
 
+  postLoadLRCFile(result) {
+//    console.log("[KOKApp::postLoadLRCFile-result]", result);
+    const {playList, currentSongIndex} = this.state;
+    const songId = playList[currentSongIndex].id;
+    const audioSource = '/audio/mp3/' + songId + '.mp3';
+    this.setState({audioSource});
+  }
+
+  loadLRCFile (lrcFile, callback) {
+    try {
+      const self = this;
+      axios.get(lrcFile)
+        .then(function(result) {
+          initLyrics(result.data);
+          if (callback) {
+            console.log('[KOKApp::loadLRCFile]--calling back...');
+            callback(result.data);
+          }
+          console.log('[KOKApp::loadLRCFile]--return 1');
+          return;
+        }, function(error) {
+          console.log('[loadLRCFile]--errror, create default', error);
+          callback(error);
+      });
+    } finally {
+      console.log('[KOKApp::loadLRCFile]--finally');
+    };
+    console.log('[KOKApp::loadLRCFile]--return 3');
+  }
+  
   loadAlbums() {
     console.log('####App::loadAlbums');
     const self = this;
@@ -83,10 +115,9 @@ export default class KOKApp extends Component {
     const {playList} = this.state;
     const songId = playList[nIndex].id;
     const lrcSource = '/audio/mp3/' + songId + '.lrc';
-    const audioSource = '/audio/mp3/' + songId + '.mp3';
     this.setState({currentSongIndex: nIndex});
     this.setState({lrcSource});
-    this.setState({audioSource });
+    this.loadLRCFile(lrcSource, this.postLoadLRCFile);
   }
 
   onPlayNextSongCallback() {
@@ -127,7 +158,7 @@ export default class KOKApp extends Component {
 
   render() {
 		console.log('####App::render');
-    const {albums, currentAlbumIndex, playList, currentSongIndex, lrcSource, audioSource, autoPlayNext, autoRepeat, editMode} = this.state;
+    const {albums, currentAlbumIndex, playList, currentSongIndex, audioSource, autoPlayNext, autoRepeat, editMode} = this.state;
     return (
       <div>
         <KOKPlayer 
@@ -135,7 +166,6 @@ export default class KOKApp extends Component {
           currentAlbumIndex={currentAlbumIndex}
           playList={playList}
           currentSongIndex={currentSongIndex}
-          lrcSource={lrcSource}
           audioSource={audioSource}
           autoPlayNext={autoPlayNext}
           autoRepeat={autoRepeat}

@@ -1,7 +1,7 @@
 import React, { Component } from 'react';
 // import styles from "../styles/KOKPlayer.css";
 import { 
-  loadLRCFile, 
+  initCanvas,
   onReadyCallback, 
   onEndedCallback, 
   onPayPauseCallback, 
@@ -61,7 +61,6 @@ export default class KOKPlayer extends Component {
 
       this.onAlbumSelectionChange = this.onAlbumSelectionChange.bind(this);
       this.onSongSelectionChange = this.onSongSelectionChange.bind(this);
-      this.postLoadLRCFile = this.postLoadLRCFile.bind(this);
       this.onLoadStart = this.onLoadStart.bind(this);
       this.onAudioTimeUpdate = this.onAudioTimeUpdate.bind(this);
       this.onCanPlay = this.onCanPlay.bind(this);
@@ -79,11 +78,7 @@ export default class KOKPlayer extends Component {
       this.onExport = this.onExport.bind(this);
     }
 
-  postLoadLRCFile(result) {
-//    console.log("[KOKPlayer::postLoadLRCFile-result]", result);
-  }
-
-	shouldComponentUpdate(nextProps) {
+	/*shouldComponentUpdate(nextProps) {
 //    console.log("[KOKPlayer::shouldComponentUpdate(nextProps)]", nextProps, this.state);
     if (nextProps == this.props) {
         console.log("[KOKPlayer::shouldComponentUpdate] no change");
@@ -92,18 +87,20 @@ export default class KOKPlayer extends Component {
     console.log("[KOKPlayer::shouldComponentUpdate] changed");
     if(nextProps.lrcSource !== this.props.lrcSource) {
       // load lyrics
-      var divLyricsArea = document.getElementById(sDivIDs.lyricsArea);
-      loadLRCFile(nextProps.lrcSource, divLyricsArea, this.postLoadLRCFile);
+//      var divLyricsArea = document.getElementById(sDivIDs.lyricsArea);
+//      loadLRCFile(nextProps.lrcSource, divLyricsArea, this.postLoadLRCFile);
     }
 		return true;
-	}
+	}*/
 
 	componentDidMount() {
     const {audio} = this.state;
     if(!audio) {
       this.state.audio = document.getElementById(sDivIDs.audio);
-      console.log("[KOKPlayer::componentDidMount]", audio);
+      console.log("[KOKPlayer::componentDidMount]", this.state.audio);
     }
+    var divLyricsArea = document.getElementById(sDivIDs.lyricsArea);
+    initCanvas(divLyricsArea);
   }
 
   doPlaySong(nIndex) {
@@ -474,13 +471,45 @@ export default class KOKPlayer extends Component {
     }
   } 
 
+  renderAudioControl () {
+    const {autoRepeat, audioSource} = this.props;
+    if (!audioSource) {
+      return ( 
+        <audio
+          controls
+          autoPlay
+          loop={autoRepeat}
+          onLoadStart={this.onLoadStart}
+          onTimeUpdate={this.onAudioTimeUpdate}
+          onCanPlay={this.onCanPlay}
+          onPlay={this.onAudioPlay}
+          onPlaying={this.onAudioPlaying}
+          onPause={this.onAudioPause}
+          id={sDivIDs.audio} />
+      );
+    }
+    return ( 
+      <audio
+        controls
+        autoPlay
+        loop={autoRepeat}
+        onLoadStart={this.onLoadStart}
+        onTimeUpdate={this.onAudioTimeUpdate}
+        onCanPlay={this.onCanPlay}
+        onPlay={this.onAudioPlay}
+        onPlaying={this.onAudioPlaying}
+        onPause={this.onAudioPause}
+        src={audioSource} 
+        id={sDivIDs.audio} />
+    );
+  }
+
   /*
   Note: the width and height set for canvas do not have unit, i.e. px.
   It's porpose is to define font aspect! Fonts will be screwed if these values are set as
   400px or 100%.
   */
   render() {
-    const {autoRepeat, audioSource} = this.props;
 
     return (
           <div id="id-main-area" className="main-area">
@@ -489,18 +518,7 @@ export default class KOKPlayer extends Component {
             </div>
             <div id="id-kok-player-wrapper" className="kok-player-wrapper">
               <div id="id-kok-audio" className="kok-audio">
-                <audio
-                  controls
-                  autoPlay
-                  loop={autoRepeat}
-                  onLoadStart={this.onLoadStart}
-                  onTimeUpdate={this.onAudioTimeUpdate}
-                  onCanPlay={this.onCanPlay}
-                  onPlay={this.onAudioPlay}
-                  onPlaying={this.onAudioPlaying}
-                  onPause={this.onAudioPause}
-                  src={audioSource} 
-                  id={sDivIDs.audio} />
+                {this.renderAudioControl()}
               </div>
               <div id='id-kok-drop-down-list-albums' className='kok-drop-down-list'>
                 {this.renderAlbums()}
