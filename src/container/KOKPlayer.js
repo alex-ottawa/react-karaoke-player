@@ -112,6 +112,14 @@ export default class KOKPlayer extends Component {
     initCanvas(divLyricsArea);
   }
 
+  doApplyPlaybackRate(rate) {
+    const {audio} = this.state;
+    if(!audio) {
+      this.state.audio = document.getElementById(sDivIDs.audio);
+    }
+    audio.playbackRate = rate;
+}
+
   doPlaySong(nIndex) {
     const {playList, onSongSelectionCallback} = this.props;
     if(playList) {
@@ -152,7 +160,7 @@ export default class KOKPlayer extends Component {
   onRateUp () {
     const {audio, playbackRate} = this.state;
     const newRate = playbackRate + 0.125;
-    audio.playbackRate = newRate;
+    this.doApplyPlaybackRate(newRate);
     this.setState({playbackRate: newRate});
   }
 
@@ -160,7 +168,7 @@ export default class KOKPlayer extends Component {
     const {audio, playbackRate} = this.state;
     if(playbackRate > 0.5) {
       const newRate = playbackRate - 0.125;
-      audio.playbackRate = newRate;
+      this.doApplyPlaybackRate(newRate);
       this.setState({playbackRate: newRate});
       }
   }
@@ -313,7 +321,9 @@ export default class KOKPlayer extends Component {
 
   onAudioPlay (event) {
     const audio = event.target;
+    const {playbackRate} = this.state;
     console.log("[KOKPlayer::onAudioPlay]", audio.readyState, audio.currentTime, audio.duration);
+    this.doApplyPlaybackRate(playbackRate);
     onReadyCallback(audio);
   }
   onAudioPlaying (event) {
@@ -441,61 +451,25 @@ export default class KOKPlayer extends Component {
   }
 
   /* editing support */
-  renderEditBeginLine () {
-    return (
-      <img
-      id={sDivIDs.editBeginLine} 
-      onClick={this.onEditBeginLine}
-      src={cText.editBeginLineImg} />
-    );
-  }
-
-  renderEditEndLine () {
-    return (
-      <img
-      id={sDivIDs.editEndLine} 
-      onClick={this.onEditEndLine}
-      src={cText.editEndLineImg} />
-    );
-  }
-
-  renderEditInsertDotLine () {
-    return (
-      <img
-      id={sDivIDs.editInsertDotLine} 
-      onClick={this.onEditInsertDotLine}
-      src={cText.editInsertDotLineImg} />
-    );
-  }
-
-  renderEditExport () {
-    return (
-      <img
-      id={sDivIDs.editExport} 
-      onClick={this.onExport}
-      src={cText.editExportImg} />
-    );
-  }
-
-  // placeholder, to be overriden by derived class
-  renderEditControls () {
+  renderEditControlsArea () {
     const {editMode} = this.props;
 
     if (editMode) {
-      return (<div id="id-kok-edit-control-area" className="kok-edit-control-area">
-                <div id='id-kok-buttun-edit-begin-line' className='kok-buttun'>
-                  {this.renderEditBeginLine()}
-                </div>
-                <div id='id-kok-buttun-edit-end-line' className='kok-buttun'>
-                  {this.renderEditEndLine()}
-                </div>
-                <div id='id-kok-buttun-edit-insert-dot-line' className='kok-buttun'>
-                  {this.renderEditInsertDotLine()}
-                </div>
-                <div id='id-kok-buttun-edit-next-line' className='kok-buttun'>
-                  {this.renderEditExport()}
-                </div>
-              </div>
+      return (
+        <div id="id-kok-edit-control-area" className="kok-horiz-control-group">
+          <div id='id-kok-buttun-edit-begin-line' className='kok-buttun'>
+            <img id={sDivIDs.editBeginLine} onClick={this.onEditBeginLine} src={cText.editBeginLineImg} />
+          </div>
+          <div id='id-kok-buttun-edit-end-line' className='kok-buttun'>
+            <img id={sDivIDs.editEndLine} onClick={this.onEditEndLine} src={cText.editEndLineImg} />
+          </div>
+          <div id='id-kok-buttun-edit-insert-dot-line' className='kok-buttun'>
+            <img id={sDivIDs.editInsertDotLine} onClick={this.onEditInsertDotLine} src={cText.editInsertDotLineImg} />
+          </div>
+          <div id='id-kok-buttun-edit-next-line' className='kok-buttun'>
+            <img id={sDivIDs.editExport} onClick={this.onExport} src={cText.editExportImg} />
+          </div>
+        </div>
       ); 
     } else {
       return (<div />);      
@@ -547,37 +521,62 @@ export default class KOKPlayer extends Component {
     );
   }
 
-  renderPrevSongButton () {
-    return (
-      <img
-      onClick={this.onPrevSong}
-      src={cText.prevSongImg} />
-    );
-  }
-
-  renderNextSongButton () {
-    return (
-      <img
-      onClick={this.onNextSong}
-      src={cText.nextSongImg} />
-    );
-  }
   renderPlayBackRateArea () {
     const { playbackRate} = this.state;
     return (
-      <div>
+      <div className='kok-combi-control-area'>
         <div>
-          <img
-          onClick={this.onRateUp}
-          src={cText.rateUpImg} />
+          <img onClick={this.onRateUp} src={cText.rateUpImg} />
         </div>
         <div>
           <p className='kok-p-text'>{playbackRate.toString()}</p>
         </div>
         <div>
-          <img
-          onClick={this.onRateDown}
-          src={cText.rateDownImg} />
+          <img onClick={this.onRateDown} src={cText.rateDownImg} />
+        </div>
+      </div>
+    );
+  }
+
+  renderAudioControlArea () {
+    return (
+      <div className='kok-horiz-control-group'>
+        <div id='id-kok-buttun-prev-song' className='kok-small-buttun'>
+        <img onClick={this.onPrevSong} src={cText.prevSongImg} />
+      </div>
+      <div id="id-kok-audio" className="kok-audio">
+        {this.renderAudioControl()}
+      </div>
+      <div id='id-kok-buttun-next-song' className='kok-small-buttun'>
+        <img onClick={this.onNextSong} src={cText.nextSongImg} />
+      </div>
+    </div>
+    );
+  }
+
+  renderDropListArea () {
+    return (
+      <div className='kok-horiz-control-group'>
+        <div id='id-kok-drop-down-list-albums' className='kok-drop-down-list'>
+          {this.renderAlbums()}
+        </div>
+        <div id='id-kok-drop-down-list-playlist' className='kok-drop-down-list'>
+          {this.renderPlayList()}
+        </div>
+      </div>
+    );
+  }
+  renderControlButtonArea()  {
+    return (
+      <div className='kok-horiz-control-group'>
+        <div id='id-kok-buttun-next' className='kok-buttun'>
+        {this.renderAutoPlayNextButton()}
+        </div>
+        <div id='id-kok-buttun-loop' className='kok-buttun'>
+          {this.renderAutoRepeatButton()}
+        </div>
+        <div id='id-kok-buttun-edit-mode' className='kok-buttun'>
+          {this.renderEditModeButton()}
         </div>
       </div>
     );
@@ -598,32 +597,11 @@ export default class KOKPlayer extends Component {
               <canvas id={sDivIDs.lyricsArea}  width="1400" height="600"> </canvas>
             </div>
             <div id="id-kok-player-wrapper" className="kok-player-wrapper">
-              <div id='id-kok-buttun-prev-song' className='kok-small-buttun'>
-                {this.renderPrevSongButton()}
-              </div>
-              <div id="id-kok-audio" className="kok-audio">
-                {this.renderAudioControl()}
-              </div>
-              <div id='id-kok-buttun-next-song' className='kok-small-buttun'>
-                {this.renderNextSongButton()}
-              </div>
+              {this.renderAudioControlArea()}
               {this.renderPlayBackRateArea()}
-              <div id='id-kok-drop-down-list-albums' className='kok-drop-down-list'>
-                {this.renderAlbums()}
-              </div>
-              <div id='id-kok-drop-down-list-playlist' className='kok-drop-down-list'>
-                {this.renderPlayList()}
-              </div>
-              <div id='id-kok-buttun-next' className='kok-buttun'>
-                {this.renderAutoPlayNextButton()}
-              </div>
-              <div id='id-kok-buttun-loop' className='kok-buttun'>
-              {this.renderAutoRepeatButton()}
-              </div>
-              <div id='id-kok-buttun-edit-mode' className='kok-buttun'>
-              {this.renderEditModeButton()}
-              </div>
-              {this.renderEditControls()}
+              {this.renderDropListArea()}
+              {this.renderControlButtonArea()}
+              {this.renderEditControlsArea()}
             </div>
             <div><pre>{lyricsError}</pre></div>
             {this.renderExportLRCTextArea()}
