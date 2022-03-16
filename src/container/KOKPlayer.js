@@ -59,7 +59,8 @@ export default class KOKPlayer extends Component {
       // runtime states
       this.state = { 
           audio: undefined,
-          playbackRate: 1
+          playbackRate: 1,
+          isPlaying: false
       }
 
       this.onAlbumSelectionChange = this.onAlbumSelectionChange.bind(this);
@@ -85,6 +86,9 @@ export default class KOKPlayer extends Component {
       this.onNextSong = this.onNextSong.bind(this);
       this.onRateUp = this.onRateUp.bind(this);
       this.onRateDown = this.onRateDown.bind(this);
+
+      // play/pause via mouse click
+      this.onCanvasClick = this.onCanvasClick.bind(this);
     }
 
 	/*shouldComponentUpdate(nextProps) {
@@ -130,7 +134,7 @@ export default class KOKPlayer extends Component {
   }
   doPlayNextSong () {
     const {autoPlayNext, currentSongIndex} = this.props;
-    console.log("[doPlayNextSong]-1:", autoPlayNext, currentSongIndex);
+    console.log("[KOKPlayer::doPlayNextSong]-1:", autoPlayNext, currentSongIndex);
     if(!autoPlayNext) {
       return;
     }
@@ -144,19 +148,32 @@ export default class KOKPlayer extends Component {
         }
         el.selectedIndex = nIndex;
         el.value = el.options[nIndex].value;
-        console.log("[doPlayNextSong]-2: new index", nIndex, el);
+        console.log("[KOKPlayer::doPlayNextSong]-2: new index", nIndex, el);
         this.doPlaySong(nIndex - 1);
       } else {
-        console.log("[doPlayNextSong]-3 no el.options");
+        console.log("[KOKPlayer::doPlayNextSong]-3 no el.options");
       }
     } catch (e) {
-      console.log("[doPlayNextSong]-4 exception", e);
+      console.log("[KOKPlayer::doPlayNextSong]-4 exception", e);
     };
   }
 
   /*****************************
   event handling section 
   *****************************/
+  onCanvasClick () {
+    const {audio, isPlaying} = this.state;
+//    console.log("[KOKPlayer::onCanvasClick", audio);
+    if(!isPlaying) {
+      return;
+    }
+    if(audio.paused) {
+      audio.play();
+    } else {
+      audio.pause();  
+    }
+  }
+
   onRateUp () {
     const {audio, playbackRate} = this.state;
     const newRate = playbackRate + 0.125;
@@ -325,6 +342,7 @@ export default class KOKPlayer extends Component {
     console.log("[KOKPlayer::onAudioPlay]", audio.readyState, audio.currentTime, audio.duration);
     this.doApplyPlaybackRate(playbackRate);
     onReadyCallback(audio);
+    this.state.isPlaying = true;
   }
   onAudioPlaying (event) {
 //    const audio = event.target;
@@ -335,6 +353,7 @@ export default class KOKPlayer extends Component {
     if(audio.ended) {
       console.log("[onAudioPause ended:]");
       onEndedCallback(audio); // notify lyrics
+      this.state.isPlaying = false;
       this.doPlayNextSong();
       return;
     }
@@ -594,7 +613,7 @@ export default class KOKPlayer extends Component {
     return (
           <div id="id-main-area" className="main-area">
             <div className="lyrics-area-wraper">
-              <canvas id={sDivIDs.lyricsArea}  width="1400" height="600"> </canvas>
+              <canvas id={sDivIDs.lyricsArea}  width="1400" height="600" onClick={this.onCanvasClick} > </canvas>
             </div>
             <div id="id-kok-player-wrapper" className="kok-player-wrapper">
               {this.renderAudioControlArea()}
