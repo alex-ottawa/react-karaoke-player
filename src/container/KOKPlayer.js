@@ -397,7 +397,7 @@ export default class KOKPlayer extends Component {
           <select 
             name={sDivIDs.albums} 
             id={sDivIDs.albums} 
-            onClick={this.onAlbumSelectionChange}
+            onChange={this.onAlbumSelectionChange}
           >{albumLines}</select>
     );
   }
@@ -464,7 +464,7 @@ export default class KOKPlayer extends Component {
             id={sDivIDs.playList} 
             selectedindex={currentSongIndex + 1}
             value={value}
-            onClick={this.onSongSelectionChange}
+            onChange={this.onSongSelectionChange}
           >{playListLines}</select>
     );
   }
