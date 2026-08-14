@@ -628,3 +628,68 @@ export default class KOKPlayer extends Component {
         );
   }
 }
+
+/*
+############################################################
+####  example code to add keyboard event handler ###########
+############################################################
+
+import React, { useEffect, useState } from "react";
+import "./styles.css";
+
+export default function App() {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="App">
+      <button onClick={() => setShow(!show)}>Open</button>
+      <Component show={show} />
+    </div>
+  );
+}
+
+const Component = ({ show }) => {
+  useEffect(() => {
+    const handler = (e) => {
+      if (e.isComposing || e.keyCode === 27) {
+        console.log("do something");
+      }
+    };
+
+    window.addEventListener("keydown", handler, false);
+    return () => window.removeEventListener("keydown", handler, false);
+  }, []);
+
+  return (
+    <>
+      {show ? (
+        <div>
+          <h1>Hello CodeSandbox</h1>
+          <h2>Start editing to see some magic happen!</h2>
+        </div>
+      ) : null}
+    </>
+  );
+};
+
+
+############################################################
+####  example code to add keyboard event handler ###########
+############################################################
+var Title = React.createClass({
+    handleTest: function(e) {
+      if (e.charCode == 13) {
+        alert('Enter... (KeyPress, use charCode)');
+      }
+      if (e.keyCode == 13) {
+        alert('Enter... (KeyDown, use keyCode)');
+      }
+    },
+    render: function() {
+      return(
+        <div>
+          <textarea onKeyPress={this.handleTest} />
+        </div>
+      );
+    }
+  });
+*/

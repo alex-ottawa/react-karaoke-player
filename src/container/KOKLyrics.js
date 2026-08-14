@@ -21,6 +21,9 @@ let state = {
   artist: undefined,
   album: undefined,
   offset: undefined,
+  custFont: undefined,
+  exportType: undefined,
+  version: undefined,
   lines: [],
   countDown: undefined,
   duration: 0,
@@ -55,16 +58,17 @@ export function initLyrics(inputLRCText, error) {
 //  console.log('###initLyrics begin', state);
   state.inputLRCText = inputLRCText;
   state.lyricsError = error;
+  state.custFont = undefined; // be default use predefined font "96px SimSun"
   state.line = [];
   if(error) {
     createDefaultLrc();
+    clearCanvas();
     return;
   }
-  parseLines(inputLRCText);
-
-  if (!state.lines || state.lines.length === 0) {
+  if(!parseLines()) {
     console.log('###initLyrics no lines, create defaults');
     createDefaultLrc();
+    clearCanvas();
     return;
   }
   state.media = {lyrics: {}};
@@ -90,7 +94,11 @@ function clearCanvas() {
   console.log('###clearCanvas');
   // clear canvas
   const {canvas, ctx} = state;
-  ctx.font = cValue.font;
+  if (state && state.custFont) {
+    ctx.font = state.custFont;
+  } else {
+    ctx.font = cValue.font;
+  }
   ctx.fillStyle = cValue.fillStyleText;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
@@ -166,13 +174,187 @@ function parseTimeString(ss) {
   return time;
 }
 
+// input text format
+// 1:01:111 hour, 1 minute, 11 or
+// 1:01:111 hour, 1 or
+// 1:01:111 
+function parseTimeStringV2(str) {
+  const ss = str.split(':');
+  if(ss.length > 2) {
+    return Number(ss[0]) * 3660 + Number(ss[1]) * 60 + Number(ss[2].substr(0,2));
+  } 
+  if(ss.length > 1) {
+    return Number(ss[0]) * 60 + Number(ss[1].substr(0,2));
+  }
+  return Number(ss[0]);
+}
+
+function parseTimeTextLineV2(str) {
+  let ss = str.split('seconds');
+  if(ss.length > 1) {
+    return {time: parseTimeStringV2(ss[0]), text: ss[1]};
+  }
+  ss = str.split('second');
+  if(ss.length > 1) {
+    return {time: parseTimeStringV2(ss[0]), text: ss[1]};
+  }
+  ss = str.split('minutes');
+  if(ss.length > 1) {
+    return {time: parseTimeStringV2(ss[0]), text: ss[1]};
+  }
+  ss = str.split('minute');
+  if(ss.length > 1) {
+    return {time: parseTimeStringV2(ss[0]), text: ss[1]};
+  }
+  ss = str.split('hour');
+  if(ss.length > 1) {
+    return {time: parseTimeStringV2(ss[0]), text: ss[1]};
+  }
+  return {time: 0, text: ss[0]};
+}
+
 function parseLines() {
+  console.log('entering parseLines()');
+  const {inputLRCText} = state;
+  if (!inputLRCText || !inputLRCText.startsWith("[version:2.0]")) {
+    console.log('not version 2.0');
+    return parseLines_v1();
+  }
+  // version 2 text file format:
+  // line 1: [version:2.0]
+  // line 2: [ti:title text]
+  // line 3: [offset: 0]
+  // line 4: [custFont:46px SimSun]
+  // line 5: [exportType: 0|1|2]      0: default, v0 style, 1: v1 style, 2: reserved for future 
+  // line 6: hh:mm:ss**hour **minute(s)**second(s)text
+  // repeat of line 6 pattern
+  state.lines = [];
+  const sa = inputLRCText ? inputLRCText.split('\n') : undefined;
+  console.log('parsing version 2.0...', sa);
+  if (!sa || sa.length < 6) {
+    console.log('input array is empty');
+    return false;
+  }
+
+  let lastLine = {time: 0, text: '。。。'};
+  state.lines.push(lastLine);
+  let timeLine = undefined;
+  sa.forEach(s => {
+    const str = s.trim();
+    if (str.length > 0) {
+      if (str.startsWith("[version:")) {
+        state.version = str.replace('[version:', '').replace(']', '');
+      } else if (str.startsWith("[ti:")) {
+        state.title = str.replace('[ti:', '').replace(']', '');
+      } else if (str.startsWith("[offset:")) {
+        state.offset = str.replace('[offset:', '').replace(']', '');
+      } else if (str.startsWith("[custFont:")) {
+        state.custFont = str.replace('[custFont:', '').replace(']', '');
+      } else if (str.startsWith("[exportType:")) {
+        state.exportType = str.replace('[exportType:', '').replace(']', '');
+      } else { //time/text line
+        // line 6: hh:mm:ss**hour **minute(s)**second(s)text
+        const newLine = parseTimeTextLineV2(str);
+
+        if (!lastLine.timeMax && newLine.time > 0) {
+          lastLine.timeMax = newLine.time;
+        }
+        if (newLine.text.length) {
+          state.lines.push(newLine);
+          lastLine.next = newLine;
+          newLine.last = lastLine;
+          lastLine = newLine;
+        }	
+      }
+    }
+  });
+  return true;
+}
+
+
+function parseLines_v1() {
+  console.log('entering parseLines_v1()');
+  const {inputLRCText} = state;
+  if (!inputLRCText || !inputLRCText.startsWith("[version:1.0]")) {
+    console.log('not version 1.0');
+    return parseLines_v0();
+  }
+  // version 1 text file format:
+  // line 1: [version:1.0]
+  // line 2: [ti:title text]
+  // line 3: [offset: 0]
+  // line 4: [custFont:46px SimSun]
+  // line 5: time
+  // line 6: text (bug: could be more than one line!)
+  // repeat of line 5/6 pattern
+  state.lines = [];
+  const sa = inputLRCText ? inputLRCText.split('\n') : undefined;
+  console.log('parsing version 1.0...', sa);
+  if (!sa || sa.length < 6) {
+    console.log('input array is empty');
+    return false;
+  }
+  state.version = sa[0].replace('[version:', '').replace(']', '');
+  state.title = sa[1].replace('[ti:', '').replace(']', '');
+  console.log('state.title', state.title);
+  state.offset = Number(sa[2].replace('[offset:', '').replace(']', ''));
+  console.log('state.offset', state.offset);
+  state.custFont = sa[3].replace('[custFont:', '').replace(']', '');
+  console.log('custFont', state.custFont);
+
+   // now the array should only contain time/text line pairs
+  let id = 4;
+  let lastLine = {time: 0, text: '。。。'};
+  state.lines.push(lastLine);
+  let timeLine = undefined;
+  while (id < sa.length) {
+    const str = sa[id].trim();
+    id++;
+    if (str.length > 0) {
+      if(!timeLine) {
+        timeLine = str;
+      } else { // text line
+        // parse time
+        const newLine = {time: parseTimeString(timeLine), text: str};
+        state.lines.push(newLine);
+
+// bug fix: more than one text lines
+        if(id < sa.length - 2) {
+          const strT = sa[id].trim();
+          const regex = /^\d+:\d+[:\d+]*/g;     // 1:24 or 1:24:35
+          if(!strT.match(regex)) {
+            newLine.text = newLine.text + strT;
+            id++; 
+          }
+        }
+        
+        // clear time line for the next iteration
+        timeLine = undefined;
+  
+        // set line links
+        if (!lastLine.timeMax && newLine.time > 0) {
+          lastLine.timeMax = newLine.time;
+        }
+          lastLine.next = newLine;
+          newLine.last = lastLine;
+          lastLine = newLine;
+       }	
+    } else {
+     console.log('empty string at', id);
+    }
+  }
+   console.log('total lines processed', id);
+   console.log('state:', state);
+   return true;
+}
+
+function parseLines_v0() {
   const {inputLRCText} = state;
   state.lines = [];
   const strings = inputLRCText ? inputLRCText.split('\n') : undefined;
   if (!strings || !strings.length) {
-    createDefaultLrc();
-    return;
+    //createDefaultLrc();
+    return false;
   }
   let lastLine = {time: 0, text: '。。。'};
   state.lines.push(lastLine);
@@ -184,11 +366,13 @@ function parseLines() {
         const n2 = str.search('ar:');
         const n3 = str.search('al:');
         const n4 = str.search('offset:');
-        if (n === 1 || n2 === 1 || n3 === 1 || n4 === 1) {
+        const n5 = str.search('custFont:');
+        if (n === 1 || n2 === 1 || n3 === 1 || n4 === 1 || n5 == 1) {
           if ( n === 1) state.title = str.replace('[ti:', '').replace(']', '');
           if ( n2 === 1) state.artist = str.replace('[ar:', '').replace(']', '');
           if ( n3 === 1) state.album = str.replace('[al:', '').replace(']', '');
           if ( n4 === 1) state.offset = Number(str.replace('[offset:', '').replace(']', ''));
+          if ( n5 === 1) state.custFont = str.replace('[custFont:', '').replace(']', '');
         } else {
           const str2 = str.replace('[', '');
           const ss = str2.split(']');
@@ -216,6 +400,7 @@ function parseLines() {
       }
     }
   });
+  return true;
 }
 
 // only to be invoked by timer
@@ -451,11 +636,29 @@ export function onCurrentTimeChange (currentTime) {
 ********************************************/
 
 export function exportLyrics() {
+  if(!state.version || !state.version.startsWith('1')) {
+    return exportLyrics_v0();
+  }
+  const strings = [];
+  let line = state.lines[0];
+  while (line) {
+    if (!isDotLine(line)) {
+      strings.push(line.text);
+    } 
+    line = line.next;
+  }
+  return strings.toString().replace(/\,/g, ' ');
+}
+
+export function exportLyrics_v0() {
   const strings = [];
   strings.push('[ti:' + state.title + ']');
   strings.push('[ar:' + state.artist + ']');
   strings.push('[al:' + state.album + ']');
   strings.push('[offset: 0]');
+  if (state.custFont) {
+    strings.push('[custFont:' + state.custFont + ']');
+  }
   let line = state.lines[0];
   while (line) {
     if (!isDotLine(line)) {
